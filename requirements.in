@@ -1,0 +1,7 @@
+numpy
+scipy
+gdal==3.0.4
+PyGreSQL
+tflite_runtime
+--no-binary=gdal
+--no-binary=fiona

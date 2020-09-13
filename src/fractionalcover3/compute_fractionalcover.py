@@ -1,0 +1,198 @@
+# -*- coding: utf-8 -*-
+import logging
+
+import click
+import coloredlogs
+import numpy as np
+import qvf
+import tflite_runtime.interpreter as tflite
+from fractionalcover3 import unmixcover
+from fractionalcover3.data import get_model
+from osgeo import gdal
+from rios import applier, imageio
+from rsc.utils import DNscaling, history, spectra
+
+from fractionalcover3 import __version__
+
+
+logger = logging.getLogger(__name__)
+coloredlogs.install(level=logging.WARNING)
+CONTEXT_SETTINGS = dict(help_option_names=['-h', '--help'])
+
+@click.command(context_settings=CONTEXT_SETTINGS)
+@click.option("--inimage", "-i", help="Input image (stage dbg).")
+@click.option(
+    "--outimage", "-o", help="Output image. If specified the stage must be stage dpa"
+)
+@click.option(
+    "--fc_model",
+    "-f",
+    help="""Supply the name of the tensor flow model. \
+If not supplied, the default version of the model distributed \
+with the package will be used. If an integer 'n' is supplied it will use the nth
+model distributed with the package. If a filename is supplied it will use the
+model from the given path.""",
+)
+@click.option("-v", "--verbose", "verbosity", count=True)
+@click.version_option(version=__version__)
+def fractional_cover_surface_reflectance(
+    inimage, outimage=None, fc_model=None, verbosity=0
+):
+    """Generate fractional cover imager from a surface reflectance image.
+
+    Assume that the input is scaled surface reflectance, and is stage
+    dbg or dbk under the JRSRP stage name guidelines.\f
+
+    Args:
+        inimage (str): Filename for the input image
+        outimage (str): Filename of the output image. If not provided, will be based on the input filename.
+        fc_model (integer|string): The desired inbuilt tensorflow model (integer 1-4), or the
+          filename of a  model from the given path. If an integer 'n' is supplied it will use the nth
+          model distributed with the package. If a filename is supplied it will use the
+          model from the given path.
+    """
+    # setup logger
+    for i in range(verbosity):
+        coloredlogs.increase_verbosity()
+
+    # check valid input file
+    if qvf.stage(inimage) != "dbg":
+        logger.error(f"Input stage must be dbg ({qvf.stage(inimage)} supplied)")
+
+    # fix up the default values
+    if not outimage:
+        outimage = qvf.changestage(inimage, "dpa")
+    logger.info(f"outimage={outimage}")
+
+    # select the fc model
+    if not fc_model:
+        # then we use the default one
+        fc_tfmodel = get_model()
+    else:
+        # argument supplied so work out what it is
+        try:
+            nmodel = int(fc_model)
+            fc_tfmodel = get_model(n=nmodel)
+            logger.info(f"using package model no {nmodel}")
+        except ValueError:
+            fc_model_path = fc_model
+            # now instantiate it
+            try:
+                fc_tfmodel = tflite.Interpreter(model_path=fc_model_path)
+                logger.info(f"using model from file  {fc_model_path}")
+            except ValueError:
+                logger.error(f"Could not open path to model file {fc_model_path}")
+
+    # so we have everything we need. Now do the processing
+    inFiles = applier.FilenameAssociations()
+    outFiles = applier.FilenameAssociations()
+    otherArgs = applier.OtherInputs()
+    otherArgs.fc_model = fc_tfmodel
+    otherArgs.inDNscaleStack = DNscaling.getDNscaleStackFromFile(inimage)
+    otherArgs.outDNscaleStack = DNscaling.standardScaleStack(qvf.changestage(outimage, 'dil'))
+    otherArgs.isOLI = qvf.isLandsatOLI(inimage)
+    inFiles.inimage = inimage
+    outFiles.outimage = outimage
+    logger.info("Predicting cover")
+    applier.apply(unmixTMSurf, inFiles, outFiles, otherArgs)
+    logger.info(f"Adding metadata to {outimage}")
+    insertHistoryMeta(inimage, outimage)
+    # insert scaling
+    DNscaling.writeDNscaleStackToFile(outimage, otherArgs.outDNscaleStack)
+
+
+def unmixTMSurf(info, inputs, outputs, otherArgs):
+    """
+    User Function for applier.
+    Unmixes Landsat 5 TM image.
+    Assumes the image is from a surface reflectance stage (dbf or dbg).
+
+    The output array contains one layer for the fraction of
+    each endmembers plus one layer for each of:
+      - the sum of the fractions;
+      - the model residual.
+
+    Scaling is applied as per the otherArgs.outDNscaleStack object.
+
+    otherArgs contains the following members:
+      - inDNscaleStack - the DNscaleStack object for the input image.
+      - outDNscaleStack - DNscaleStack object for scaling output image.
+      - fc_model [optional] - name for the tensorflow model file path.
+
+    """
+    # convert to reflectance and synthesise
+    ref = otherArgs.inDNscaleStack.DNtoUnits(inputs.inimage)
+    inNullVal = otherArgs.inDNscaleStack.scaleList[0].nullValUnits
+    if otherArgs.isOLI:
+        # Strip off the OLI band 1.
+        ref = ref[1:]
+        # Fudge the reflectance values to look like Landsat-7 ETM+
+        # values, since this is what the cover model was fitted with.
+        ref = spectra.fudgeOLItoETM_sfcRef(ref, inNullVal)
+    # Call the unmixing code.
+    logger.debug(f"unmixing block ({info.xblock}, {info.yblock})")
+    outUnmixNullVal = -10  # Fill output image with this value on errors.
+    tffractions = unmixcover.unmix_fractional_cover(
+        ref, otherArgs.fc_model, inNullVal, outUnmixNullVal,
+    )
+    nOutputBands = 3
+
+    # and pop the last entry off the scalestack if needed
+    if len(otherArgs.outDNscaleStack.scaleList) == 4:
+        _ = otherArgs.outDNscaleStack.scaleList.pop(3)
+
+    fcLayers = np.clip(tffractions, 0, 2)
+    fcLayerSum = fcLayers.sum(axis=0) + np.finfo("float32").eps
+    fractions = fcLayers / fcLayerSum
+
+    # clamp output values. Pixels that are poorly modelled, e.g. water,
+    # can cause large values to be predicted. These need to be clamped
+    # or they causes problems when scaled and converted to Byte.
+    maxVals = otherArgs.outDNscaleStack.DNtoUnits(np.array([255] * nOutputBands))
+    maxVals.shape = (nOutputBands, 1, 1)
+    maxVals = np.ones(fractions.shape) * maxVals
+    clampArea = fractions > maxVals
+    fractions[clampArea] = maxVals[clampArea]
+
+    # Set output null value.
+    # Data is only valid if a fraction exists for all values in the pixels.
+    # the tensorflow model will provide valid output everywhere
+    # so only badinputs should be bad output
+    badFractionImage = np.any(fractions == outUnmixNullVal, axis=0)
+    badInputImage = np.any(ref == inNullVal, axis=0)
+    badLocations = (badFractionImage) | (badInputImage)
+    for idx, scaleStack in enumerate(otherArgs.outDNscaleStack.scaleList):
+        dnScale = otherArgs.outDNscaleStack.scaleList[idx]
+        fractions[idx][badLocations] = dnScale.nullValUnits
+
+    # Apply scaling and convert array to the correct type.
+    outArray = otherArgs.outDNscaleStack.unitsToDN(fractions)
+    outDType = imageio.GDALTypeToNumpyType(gdal.GDT_Byte)
+    outArray = outArray.astype(outDType)
+
+    # Set the output
+    outputs.outimage = outArray
+
+
+def insertHistoryMeta(inimage, outimage):
+    """
+    Inserts meta data and history into the unmixed image.
+    """
+
+    meta = {}
+    meta["LAYER_NAMES"] = "bare, green, non_green"
+    meta[
+        "DESCRIPTION"
+    ] = """
+        Fractional cover version 3
+
+        A three band image as follows:
+        Layer 1. Bare fraction
+        Layer 2. Green fraction
+        Layer 3. Non-green fraction
+        """
+    history.insertMetadataFilename(outimage, [inimage], meta)
+
+
+if __name__ == "__main__":
+    fractional_cover_surface_reflectance()

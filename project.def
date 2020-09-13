@@ -1,0 +1,42 @@
+Bootstrap: shub
+From: athena200.dnr.qld.gov.au/rsc/rsc_base_container:1.0.6
+
+%files
+    . /opt/$CI_PROJECT_NAME
+
+%post -c /bin/bash
+    export no_proxy=athena200.dnr.qld.gov.au
+    cd /opt/$CI_PROJECT_NAME
+    pip3 install --upgrade pip
+    pip install wheel -q
+    pip install -U setuptools
+    # install the requirements
+    curl https://cloudstor.aarnet.edu.au/plus/s/Uu2dOsm5Xb6Ayuv/download \
+         --output tflite_runtime-2.1.0.post1-cp36-cp36m-linux_x86_64.whl
+
+    pip install ./tflite_runtime-2.1.0.post1-cp36-cp36m-linux_x86_64.whl
+    pip install -r requirements.txt
+    pip install -r rsc-requirements.txt
+    pip install .
+
+    # setup dummy scripts
+    BIN_DIR=/usr/local/bin
+
+    function invoke_host {
+      host_exe=$1
+      echo \
+        '#!/bin/bash
+        ssh $VERBOSE_FLAG ${USER}@${HOSTNAME} ' " $host_exe " '$@' >> ${BIN_DIR}/${host_exe}
+
+      chmod +x ${BIN_DIR}/${host_exe}
+    }
+
+
+%environment
+  export LANG=C.UTF-8
+  export LC_ALL=C.UTF-8
+
+%labels
+  org.label-schema.name $CI_PROJECT_NAME
+  org.label-schema.vcs-url $CI_PROJECT_URL
+  org.label-schema.vcs-ref $CI_COMMIT_SHORT_SHA
