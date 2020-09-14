@@ -133,7 +133,7 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     logger.debug(f"unmixing block ({info.xblock}, {info.yblock})")
     outUnmixNullVal = -10  # Fill output image with this value on errors.
     tffractions = unmixcover.unmix_fractional_cover(
-        ref, otherArgs.fc_model, inNullVal, outUnmixNullVal,
+        ref, otherArgs.fc_model, inNullVal, outUnmixNullVal
     )
     nOutputBands = 3
 
