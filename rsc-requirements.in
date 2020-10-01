@@ -1,6 +1,3 @@
-gdal==3.0.4
-qvf
-qv
 rsc
 rios
 click
