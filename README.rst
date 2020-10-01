@@ -17,3 +17,9 @@ Container
 =========
 
 This repository includes the code to build a singularity container.
+
+Notes:
+=======
+
+Due to GLIb problems, I don't think this will work for 3.8. Stick with 3.7
+

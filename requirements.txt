@@ -9,7 +9,10 @@
 --no-binary fiona
 --no-binary gdal
 
+click==7.1.2              # via -r requirements.in
+coloredlogs==14.0         # via -r requirements.in
 gdal==3.0.4               # via -r requirements.in
+humanfriendly==8.2        # via coloredlogs
 numpy==1.19.1             # via -r requirements.in, scipy, tflite-runtime
 pygresql==5.2             # via -r requirements.in
 scipy==1.5.0              # via -r requirements.in

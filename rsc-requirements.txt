@@ -9,11 +9,9 @@
 
 click==7.1.2              # via -r rsc-requirements.in
 coloredlogs==14.0         # via -r rsc-requirements.in
-gdal==3.0.4               # via -r rsc-requirements.in, rsc
+gdal==3.0.4               # via rsc
 humanfriendly==8.2        # via coloredlogs
 numpy==1.19.1             # via rsc
 psycopg2-binary==2.8.5    # via rsc
-qv==1.0.4                 # via -r rsc-requirements.in, rsc
-qvf==1.0.1                # via -r rsc-requirements.in, qv, rsc
 rios==1.4.10              # via -r rsc-requirements.in, rsc
-rsc==0.2.3                # via -r rsc-requirements.in
+rsc==0.3.3                # via -r rsc-requirements.in
