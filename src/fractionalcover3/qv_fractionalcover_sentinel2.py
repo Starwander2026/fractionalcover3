@@ -134,14 +134,17 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity):
     controls.setStatsIgnore(otherargs.outNull)
     controls.setReferenceImage(sfcref10)
     controls.setResampleMethod("cubic")
+    # don't output any information
+    null_log = open('/dev/null', 'w')
+    controls.setLoggingStream(null_log)
+    
     otherargs.sharpenswir = sharpenswir
 
     if sharpenswir:
         otherargs.windowsize = 7
         controls.setOverlap(otherargs.windowsize // 2)
-
+    
     applier.apply(unmixSen2sfcRef, infiles, outfiles, otherargs, controls=controls)
-
     DNscaling.writeDNscaleStackToFile(outfile, otherargs.outDNscaleStack)
     addHistory(outfile, sfcref10, sfcref20)
 
