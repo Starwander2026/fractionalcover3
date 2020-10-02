@@ -1,4 +1,4 @@
-from fractionalcover import data
+from fractionalcover3 import data
 from pathlib import Path
 
 

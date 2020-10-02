@@ -16,7 +16,7 @@ from fractionalcover3 import __version__
 
 
 logger = logging.getLogger(__name__)
-coloredlogs.install(level=logging.WARNING)
+coloredlogs.install(level=logging.INFO)
 CONTEXT_SETTINGS = dict(help_option_names=['-h', '--help'])
 
 @click.command(context_settings=CONTEXT_SETTINGS)

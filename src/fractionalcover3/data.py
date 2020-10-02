@@ -6,7 +6,7 @@ def landsat7_refimage():
     """
     Returns a path to the example landsat 7 reflectance images.
     """
-    refimagePath = pkg_resources.resource_filename("fractionalcover",
+    refimagePath = pkg_resources.resource_filename("fractionalcover3",
                                                     "pkgdata/l7tmre_sub_20190511_dbgm3.img")
     return refimagePath
 
@@ -15,9 +15,9 @@ def sentinel2_refimage():
     """
     Returns a tuple path to the example sentinel2 reflectance images.
     """
-    refimagePath10m = pkg_resources.resource_filename("fractionalcover",
+    refimagePath10m = pkg_resources.resource_filename("fractionalcover3",
                                                     "pkgdata/cfmsre_sub_20200510_abam5.img")
-    refimagePath20m = pkg_resources.resource_filename("fractionalcover",
+    refimagePath20m = pkg_resources.resource_filename("fractionalcover3",
                                                     "pkgdata/cfmsre_sub_20200510_abbm5.img")
     return (refimagePath10m, refimagePath20m)
 
