@@ -18,9 +18,8 @@ stages:
   - python3 -m pip install -U pip
   - pip install wheel -q
   - pip install -U setuptools
-  - curl https://cloudstor.aarnet.edu.au/plus/s/Uu2dOsm5Xb6Ayuv/download
-        --output tflite_runtime-2.1.0.post1-cp36-cp36m-linux_x86_64.whl
-  - pip install ./tflite_runtime-2.1.0.post1-cp36-cp36m-linux_x86_64.whl
+  - pip install numpy
+  - pip install gdal==3.0.4
   - pip install -r requirements.txt
   - pip install -r rsc-requirements.txt
   - export LC_ALL=C.UTF-8
@@ -36,7 +35,7 @@ default:
 # test that the python code passes
 test:
   stage: test
-  image: "qldrsc/jrsrp_base:0.0.1"
+  image: "qldrsc/jrsrp_base:p37-dev"
   before_script:
     - echo -e "\e[93mRunning Tests \e[0m"
   script:
