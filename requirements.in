@@ -1,9 +1,2 @@
 numpy
-scipy
-gdal==3.0.4
-PyGreSQL
 tflite_runtime
-click
-coloredlogs
---no-binary=gdal
---no-binary=fiona
