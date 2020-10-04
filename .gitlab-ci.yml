@@ -35,7 +35,7 @@ default:
 # test that the python code passes
 test:
   stage: test
-  image: "qldrsc/jrsrp_base:p37-dev"
+  image: "qldrsc/jrsrp_base:p37-1.0.2"
   before_script:
     - echo -e "\e[93mRunning Tests \e[0m"
   script:
@@ -54,7 +54,7 @@ pages:
   stage: pages
   dependencies:
     - test
-  image: "qldrsc/jrsrp_base:0.0.1"
+  image: "qldrsc/jrsrp_base:p37-1.0.2"
   before_script:
     - echo "building documentation"
   script:
@@ -76,7 +76,7 @@ pages:
 # build package
 build_package:
   stage: build
-  image: "python:3.6"
+  image: "python:3.7"
   before_script:
     - echo "using docker"
   script:
