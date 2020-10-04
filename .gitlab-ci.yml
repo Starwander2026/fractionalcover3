@@ -51,7 +51,7 @@ deploy_package:
   only:
   - tags
 
-  
+
 deploy_container:
   stage: deploy
   script:
@@ -59,3 +59,6 @@ deploy_container:
     - envsubst '${CI_PROJECT_NAME},${CI_PROJECT_URL},${CI_COMMIT_TAG},${CI_COMMIT_SHORT_SHA}' < project.def > project2.def
     - sudo singularity build --force project.sif project2.def
     - singularity push -U project.sif library://qldrsc_sysadmin/rsc/${CI_PROJECT_NAME}:dev
+  tags:
+    - shell
+  
