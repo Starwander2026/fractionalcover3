@@ -28,6 +28,7 @@ From: qldrsc/jrsrp_base:p37-1.0.2
 %environment
   export LANG=C.UTF-8
   export LC_ALL=C.UTF-8
+  export GDAL_PAM_ENABLED=OFF
 
 %labels
   org.label-schema.name $CI_PROJECT_NAME
