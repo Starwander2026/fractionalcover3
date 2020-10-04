@@ -1,5 +1,8 @@
 Bootstrap: shub
-From: athena200.dnr.qld.gov.au/rsc/rsc_base_container:1.0.6
+From: athena200.dnr.qld.gov.au/rsc/jrsrp_base:p37-1.0.2
+
+%help
+    A container containing the fractionalcover 3 python package.
 
 %files
     . /opt/$CI_PROJECT_NAME
@@ -10,27 +13,17 @@ From: athena200.dnr.qld.gov.au/rsc/rsc_base_container:1.0.6
     pip3 install --upgrade pip
     pip install wheel -q
     pip install -U setuptools
-    # install the requirements
-    curl https://cloudstor.aarnet.edu.au/plus/s/Uu2dOsm5Xb6Ayuv/download \
-         --output tflite_runtime-2.1.0.post1-cp36-cp36m-linux_x86_64.whl
-
-    pip install ./tflite_runtime-2.1.0.post1-cp36-cp36m-linux_x86_64.whl
+    # install the requirements. Make sure that numpy and gdal are installed
+    # first. This helps with dependencies.
+    pip install numpy
+    pip install --ignore-installed --no-deps gdal==3.0.4 --no-binary=gdal 
+    
     pip install -r requirements.txt
     pip install -r rsc-requirements.txt
     pip install .
-
-    # setup dummy scripts
-    BIN_DIR=/usr/local/bin
-
-    function invoke_host {
-      host_exe=$1
-      echo \
-        '#!/bin/bash
-        ssh $VERBOSE_FLAG ${USER}@${HOSTNAME} ' " $host_exe " '$@' >> ${BIN_DIR}/${host_exe}
-
-      chmod +x ${BIN_DIR}/${host_exe}
-    }
-
+    
+    # Map host qvladm user inside the container. Needed for qv_savescene
+    useradd -r -u 8024  qvladm
 
 %environment
   export LANG=C.UTF-8
