@@ -22,8 +22,6 @@ From: athena200.dnr.qld.gov.au/rsc/jrsrp_base:p37-1.0.4
     pip install -r rsc-requirements.txt
     pip install .
     
-    # Map host qvladm user inside the container. Needed for qv_savescene
-    useradd -r -u 8024  qvladm
 
 %environment
   export LANG=C.UTF-8
