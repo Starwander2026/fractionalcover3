@@ -8,10 +8,7 @@
 --trusted-host athena200.dnr.qld.gov.au
 --no-binary gdal
 
-click==7.1.2              # via -r rsc-requirements.in
 coloredlogs==14.0         # via -r rsc-requirements.in
-colorful==0.5.4           # via -r rsc-requirements.in
-ephem==3.7.7.1            # via -r rsc-requirements.in
 gdal==3.0.4               # via -r rsc-requirements.in, rsc
 humanfriendly==8.2        # via coloredlogs
 numpy==1.19.2             # via -c requirements.txt, rsc, scipy
@@ -19,3 +16,4 @@ psycopg2-binary==2.8.6    # via rsc
 rios==1.4.10              # via -r rsc-requirements.in, rsc
 rsc==0.3.4                # via -r rsc-requirements.in
 scipy==1.5.2              # via -r rsc-requirements.in
+click==7.1.2
