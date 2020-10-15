@@ -1,5 +1,5 @@
 Bootstrap: docker
-From: qldrsc/jrsrp_base:p37-1.0.2
+From: qldrsc/jrsrp_base:p37-1.0.4
 
 %help
     A container containing the fractionalcover 3 python package.
