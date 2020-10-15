@@ -15,7 +15,7 @@ stages:
 # test that the python code passes and builds
 test:
   stage: test
-  image: "qldrsc/jrsrp_base:p37-1.0.2"
+  image: "qldrsc/jrsrp_base:p37-1.0.4"
   script:
     - python3 -m venv .venv
     - source .venv/bin/activate
