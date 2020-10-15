@@ -76,7 +76,7 @@ a numpy 3d array for surface reflectance (scaled between 0 and 1), and
 produces a 3d array of fractional cover. The output has 3 bands, one for
 each bare, green and non-green components.
 
-The unmixining uses a tensoflow model. This is suppliedad as a 
+The unmixining uses a tensoflow model. This is supplied as a 
 `tflite.Interpreter` object. There are three models provided with the package,
 each at varying levels of complexity. These can be selected by number, with 1 
 the simplest and 3 the most complex.
@@ -91,7 +91,6 @@ inref = np.array([562, 825, 1088, 2056, 2951, 2187]) * 0.0001
 inref.shape = (6, 1, 1)
 
 # use the default model provided
-fc_model = data.get_model()
 fractions = unmix_fractional_cover(inref,
                                        fc_model=data.get_model()
                                   )
