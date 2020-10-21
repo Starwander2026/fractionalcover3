@@ -1,5 +1,5 @@
-Bootstrap: docker
-From: qldrsc/jrsrp_base:p37-1.0.2
+Bootstrap: shub
+From: athena200.dnr.qld.gov.au/rsc/jrsrp_base:p37-1.0.4
 
 %help
     A container containing the fractionalcover 3 python package.
@@ -22,8 +22,6 @@ From: qldrsc/jrsrp_base:p37-1.0.2
     pip install -r rsc-requirements.txt
     pip install .
     
-    # Map host qvladm user inside the container. Needed for qv_savescene
-    useradd -r -u 8024  qvladm
 
 %environment
   export LANG=C.UTF-8
