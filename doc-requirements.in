@@ -3,3 +3,4 @@ groundwork-sphinx-theme
 sphinx-autopackagesummary
 sphinxcontrib-apidoc
 pandas
+sphinx-rtd-theme
