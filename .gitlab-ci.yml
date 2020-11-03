@@ -64,6 +64,7 @@ pagesbuild:
     - docker
   except:
     - master
+    - tags
 
 deploy_dev_container:
   stage: build
@@ -74,7 +75,9 @@ deploy_dev_container:
     - singularity push -U project.sif library://qldrsc_sysadmin/rsc/${CI_PROJECT_NAME}:dev
   tags:
     - shell
-  
+  except:
+    - master
+    - tags  
 
 pages:
   stage: deploy
