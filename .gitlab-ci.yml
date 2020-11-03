@@ -76,7 +76,6 @@ deploy_dev_container:
   tags:
     - shell
   except:
-    - master
     - tags  
 
 pages:
@@ -97,6 +96,7 @@ pages:
     - docker
   only:
     - master
+    - tags
 
 
 deploy_package:
