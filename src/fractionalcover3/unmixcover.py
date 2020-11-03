@@ -19,21 +19,26 @@ def unmix_fractional_cover(surface_reflectance, fc_model, inNull=0, outNull=0):
 
     Args:
         surface_reflectance (3d array): The surface reflectance data.
-        Shape is nbands x nrows x ncolumns. There should be 6 bands,
-        and values should be scaled to be between 0 and 1.
+          Shape is nbands x nrows x ncolumns. There should be 6 bands,
+          and values should be scaled to be between 0 and 1.
 
         fc_model (tflite_runtime.interpreter.Interpreter): The tensor flow model.
-        Should be initiated like:
-          fc_model = tflite.Interpreter(model_path="path/to/model")
+          Should be initiated like:
+            `fc_model = tflite.Interpreter(model_path="path/to/model")`
 
         inNull, outNull (float): Null values (inNull) in the input image will
-        will be replaced by outNull.
+          will be replaced by outNull.
 
     Returns:
         3D Array of fractional cover, where
-            layer 1 = Bare
-            layer 2 = Green
-            layer 3 = Non-green
+            
+        .. highlight:: python
+        .. code-block:: python
+        
+          layer 1 = Bare
+          layer 2 = Green
+          layer 3 = Non-green
+
 
     """
     # then we're doing the tensor flow model
