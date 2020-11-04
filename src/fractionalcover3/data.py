@@ -4,7 +4,10 @@ from pathlib import Path
 
 def landsat7_refimage():
     """
-    Returns a path to the example landsat 7 reflectance images.
+    Return a path to a sample image.
+
+    Returns:
+        (str): Path to an example landsat 7 surface reflectance image.
     """
     refimagePath = pkg_resources.resource_filename("fractionalcover3",
                                                     "pkgdata/l7tmre_sub_20190511_dbgm3.img")
