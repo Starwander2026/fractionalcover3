@@ -13,11 +13,18 @@ def landsat7_refimage():
                                                     "pkgdata/l7tmre_sub_20190511_dbgm3.img")
     return refimagePath
 
-
-def sentinel2_refimage():
     """
     Returns a tuple path to the example sentinel2 reflectance images.
     """
+
+def sentinel2_refimage():
+    """Returns a tuple of aths to the example sentinel2 reflectanc eimages
+
+    Returns:
+        (str, str): A tuple of strings; the paths to the aba and aba sentinel 2 
+          reflectance images.
+    """
+
     refimagePath10m = pkg_resources.resource_filename("fractionalcover3",
                                                     "pkgdata/cfmsre_sub_20200510_abam5.img")
     refimagePath20m = pkg_resources.resource_filename("fractionalcover3",
