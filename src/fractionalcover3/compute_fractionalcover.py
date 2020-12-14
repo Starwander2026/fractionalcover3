@@ -87,9 +87,20 @@ def fractional_cover_surface_reflectance(
     inFiles = applier.FilenameAssociations()
     outFiles = applier.FilenameAssociations()
     otherArgs = applier.OtherInputs()
+    otherArgs.outNull = 255
     otherArgs.fc_model = fc_tfmodel
     otherArgs.inDNscaleStack = DNscaling.getDNscaleStackFromFile(inimage)
-    otherArgs.outDNscaleStack = DNscaling.standardScaleStack(qvf.changestage(outimage, 'dil'))
+
+    fracScale = DNscaling.DNscale(
+        gain=0.01,
+        offset=0.0,
+        units="fraction",
+        nullValDN=otherArgs.outNull,
+        nullValUnits=-1.0,
+    )
+    otherArgs.outDNscaleStack = DNscaling.DNscaleStack(
+            [fracScale, fracScale, fracScale]
+        )
     otherArgs.isOLI = qvf.isLandsatOLI(inimage)
     inFiles.inimage = inimage
     outFiles.outimage = outimage
