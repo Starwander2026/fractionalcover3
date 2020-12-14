@@ -27,7 +27,7 @@ def unmix_fractional_cover(surface_reflectance, fc_model, inNull=0, outNull=0):
             `fc_model = tflite.Interpreter(model_path="path/to/model")`
 
         inNull, outNull (float): Null values (inNull) in the input image will
-          will be replaced by outNull.
+          be replaced by outNull.
 
     Returns:
         3D Array of fractional cover, where
@@ -41,14 +41,11 @@ def unmix_fractional_cover(surface_reflectance, fc_model, inNull=0, outNull=0):
 
 
     """
-    # then we're doing the tensor flow model
     # Drop the Blue band. Blue is yukky
     inshape = surface_reflectance[1:].shape
     # reshape and transpose so it is (nrow x ncol) x 5
     ref_data = np.reshape(surface_reflectance[1:], (inshape[0], -1)).T
 
-    # Load the model
-    # fcm = tflite.Interpreter(model_path=fc_model)
     # Run the prediction
     inputDetails = fc_model.get_input_details()
     outputDetails = fc_model.get_output_details()
@@ -58,6 +55,6 @@ def unmix_fractional_cover(surface_reflectance, fc_model, inNull=0, outNull=0):
     fc_model.invoke()
     fc_layers = fc_model.get_tensor(outputDetails[0]['index']).T
     output_fc = np.reshape(fc_layers, (3, inshape[1], inshape[2]))
-
-    # Reshape the FC Output
+    # now do the null value swap
+    output_fc[output_fc == inNull] = outNull
     return output_fc
