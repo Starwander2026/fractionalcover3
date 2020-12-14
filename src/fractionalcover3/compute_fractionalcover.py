@@ -159,11 +159,7 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     # clamp output values. Pixels that are poorly modelled, e.g. water,
     # can cause large values to be predicted. These need to be clamped
     # or they causes problems when scaled and converted to Byte.
-    maxVals = otherArgs.outDNscaleStack.DNtoUnits(np.array([255] * nOutputBands))
-    maxVals.shape = (nOutputBands, 1, 1)
-    maxVals = np.ones(fractions.shape) * maxVals
-    clampArea = fractions > maxVals
-    fractions[clampArea] = maxVals[clampArea]
+    fractions[fractions > 1.0 ] = 1.0
 
     # Set output null value.
     # Data is only valid if a fraction exists for all values in the pixels.
@@ -177,11 +173,13 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
         fractions[idx][badLocations] = dnScale.nullValUnits
 
     # Apply scaling and convert array to the correct type.
+
     outArray = otherArgs.outDNscaleStack.unitsToDN(fractions)
     outDType = imageio.GDALTypeToNumpyType(gdal.GDT_Byte)
     outArray = outArray.astype(outDType)
 
     # Set the output
+
     outputs.outimage = outArray
 
 
