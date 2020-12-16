@@ -11,6 +11,7 @@ from fractionalcover3.data import get_model
 from osgeo import gdal
 from rios import applier, imageio
 from rsc.utils import DNscaling, history, spectra
+import sys 
 
 from fractionalcover3 import __version__
 
@@ -56,12 +57,16 @@ def fractional_cover_surface_reflectance(
         coloredlogs.increase_verbosity()
 
     # check valid input file
-    if qvf.stage(inimage) != "dbg":
-        logger.error(f"Input stage must be dbg ({qvf.stage(inimage)} supplied)")
+    if  not qvf.stage(inimage) in ['dbg', 'dbi']:
+        logger.error(f"Input stage must be dbg or dbi ({qvf.stage(inimage)} supplied)")
+        sys.exit(2)
+
 
     # fix up the default values
     if not outimage:
-        outimage = qvf.changestage(inimage, "dpa")
+        # depends on the input
+        outstage = 'dpa' if qvf.stage(inimage) == 'dbg' else 'dpb'
+        outimage = qvf.changestage(inimage, outstage)
     logger.info(f"outimage={outimage}")
 
     # select the fc model
@@ -91,6 +96,7 @@ def fractional_cover_surface_reflectance(
     otherArgs.inDNscaleStack = DNscaling.getDNscaleStackFromFile(inimage)
     otherArgs.outDNscaleStack = DNscaling.standardScaleStack(qvf.changestage(outimage, 'dil'))
     otherArgs.isOLI = qvf.isLandsatOLI(inimage)
+    otherArgs.stage = qvf.stage(inimage)
     inFiles.inimage = inimage
     outFiles.outimage = outimage
     logger.info("Predicting cover")
@@ -124,8 +130,9 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     ref = otherArgs.inDNscaleStack.DNtoUnits(inputs.inimage)
     inNullVal = otherArgs.inDNscaleStack.scaleList[0].nullValUnits
     if otherArgs.isOLI:
-        # Strip off the OLI band 1.
-        ref = ref[1:]
+        # Strip off the OLI band 1 (if dbg)
+        if otherArgs.stage == 'dbg':
+            ref = ref[1:]
         # Fudge the reflectance values to look like Landsat-7 ETM+
         # values, since this is what the cover model was fitted with.
         ref = spectra.fudgeOLItoETM_sfcRef(ref, inNullVal)
