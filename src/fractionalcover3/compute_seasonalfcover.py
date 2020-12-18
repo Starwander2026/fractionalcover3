@@ -9,9 +9,16 @@ cover images, then taking the medoid of that, we take a pre-prepared
 seasonal surface reflectance product, and just calculate the fractional
 cover from that.
 
-The only issue is that the seasonal surface reflectance won't have the
+One issue is that the seasonal surface reflectance won't have the
 water masks applied. So we apply these, but use the code file to work
 out which mask needs to be applied to which pixel.
+
+Another issue is that in the landsat 8 era, the seasonal surface 
+reflectance is a composite of only landsat 8 (that is, its not a mix
+of landsat 7 and landsat8). This means that a product from a landsat
+8 surface reflectance composite image will likely have more missing data
+than if you created all the single date fractional cover images based
+on both l8 and l7, and then composited that.
 
 """
 import logging
