@@ -154,6 +154,8 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
         ref, otherArgs.fc_model, inNullVal, outUnmixNullVal
     )
     nOutputBands = 3
+    badinputvalues = np.any(ref == inNullVal, axis=0)
+    badoutputvalues = np.any(tffractions == outUnmixNullVal, axis=0)
 
     # and pop the last entry off the scalestack if needed
     if len(otherArgs.outDNscaleStack.scaleList) == 4:
@@ -172,9 +174,7 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     # Data is only valid if a fraction exists for all values in the pixels.
     # the tensorflow model will provide valid output everywhere
     # so only badinputs should be bad output
-    badFractionImage = np.any(fractions == outUnmixNullVal, axis=0)
-    badInputImage = np.any(ref == inNullVal, axis=0)
-    badLocations = (badFractionImage) | (badInputImage)
+    badLocations = (badinputvalues) | (badoutputvalues)
     for idx, scaleStack in enumerate(otherArgs.outDNscaleStack.scaleList):
         dnScale = otherArgs.outDNscaleStack.scaleList[idx]
         fractions[idx][badLocations] = dnScale.nullValUnits
