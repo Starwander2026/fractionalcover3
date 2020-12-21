@@ -218,6 +218,8 @@ def unmixSen2sfcRef(info, inputs, outputs, otherargs):
     # the tensorflow doesn't implicitly deal with null input
     # values, so we set them here
     badinputvalues = np.any(ref == inNullVal, axis=0)
+    badoutputvalues = np.any(tffractions == outUnmixNullVal, axis=0)
+
     for i in range(3):
         tffractions[i] = np.where(badinputvalues, outUnmixNullVal, tffractions[i])
     # and pop the last entry off the scalestack if needed
@@ -239,7 +241,7 @@ def unmixSen2sfcRef(info, inputs, outputs, otherargs):
     fractions[clampArea] = maxVals[clampArea]
 
     # Data is only valid if a fraction exists for all values in the pixels.
-    badFractionImage = np.any(fractions == outUnmixNullVal, axis=0)
+    badFractionImage = np.logical_or(badinputvalues, badoutputvalues)
     for idx, scaleStack in enumerate(otherargs.outDNscaleStack.scaleList):
         dnScale = otherargs.outDNscaleStack.scaleList[idx]
         fractions[idx][badFractionImage] = dnScale.nullValUnits
