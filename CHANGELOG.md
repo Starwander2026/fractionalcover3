@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.0.3] - [2021-01-19]
+### Changed
+- Default stage for the landsat single date fractional cover product changed from dpa to dp0.
+
 ## [1.0.2] - [2020-12-23]
 
 ### Changed
