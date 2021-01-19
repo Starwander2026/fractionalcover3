@@ -22,7 +22,7 @@ CONTEXT_SETTINGS = dict(help_option_names=['-h', '--help'])
 @click.command(context_settings=CONTEXT_SETTINGS)
 @click.option("--inimage", "-i", help="Input image (stage dbg).")
 @click.option(
-    "--outimage", "-o", help="Output image. If specified the stage must be stage dpa"
+    "--outimage", "-o", help="Output image. If specified the stage must be stage dp0"
 )
 @click.option(
     "--fc_model",
@@ -61,7 +61,7 @@ def fractional_cover_surface_reflectance(
 
     # fix up the default values
     if not outimage:
-        outimage = qvf.changestage(inimage, "dpa")
+        outimage = qvf.changestage(inimage, "dp0")
     logger.info(f"outimage={outimage}")
 
     # select the fc model
