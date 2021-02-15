@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Default stage for the sentinel 2 single date fractional cover product changed from aja to aj0. (#13, !12)
+
 ## [1.0.3] - [2021-01-19]
 ### Changed
 - Default stage for the landsat single date fractional cover product changed from dpa to dp0.
@@ -17,3 +20,4 @@
 
 ### Fixed
  - Bug in input null values fixed (#9, !10) and output null values fixed (#2, !7)
+
