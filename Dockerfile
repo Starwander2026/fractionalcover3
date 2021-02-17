@@ -1,4 +1,4 @@
-FROM athena203:5050/matthew.parkinson/safe_build/jrsrp_base:sha256:fac19bb2372164002e1397866b635c12f3d118d40769916342f59c61b4db1980
+FROM athena203:5050/matthew.parkinson/safe_build/jrsrp_base:fac19bb2372164002e1397866b635c12f3d118d40769916342f59c61b4db1980
 
 COPY . /opt/fractionalcover3/
 
