@@ -3,7 +3,7 @@ COPY ./* /opt/fractionalcover3/
 
 
 RUN export no_proxy=athena200.dnr.qld.gov.au && \
-    cd /opt/$CI_PROJECT_NAME  && \
+    cd /opt/fractionalcover3  && \
     pip3 install --upgrade pip  && \
     pip install wheel -q  && \
     pip install -U setuptools  && \
