@@ -3,7 +3,7 @@
 ## [Unreleased]
 
 
-## [1.0.4] - [2021-02-15]
+## [1.0.4] - [2021-02-18]
 ### Changed
 - Default stage for the sentinel 2 single date fractional cover product changed from aja to aj0. (#13, !12)
 
