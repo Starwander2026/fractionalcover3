@@ -4,10 +4,9 @@ variables:
   source_def_file:      des.def
   dev_registry_path:    matthew.parkinson/safe_build
   prod_registry_path:   matthew.parkinson/prod_assets
-  test_dockerfile:      $DOCKER_DEV_REGISTRY/$dev_registry_path/fractionalcover3:$CI_COMMIT_SHORT_SHA
-  package_version:      1.0.4
+  prod_dockerimage:     $DOCKER_PROD_REGISTRY/$dev_registry_path/fractionalcover3:$CI_COMMIT_SHORT_SHA
+  dev_dockerimage:      $DOCKER_DEV_REGISTRY/$dev_registry_path/fractionalcover3:dev
   
-
 
 stages:
   - test
@@ -73,7 +72,7 @@ pagesbuild:
 deploy_dev_container:
   stage: build
   script:
-    - $BUILD_DOCKERFILE Dockerfile $test_dockerfile  
+    - $BUILD_DOCKERFILE Dockerfile $dev_dockerimage
   except:
     - tags
   tags:
