@@ -61,6 +61,7 @@ def test_qv_fractionalcover_sentinel2(tmp_path, capsys):
         example_model = Path(pkg_resources.resource_filename('fractionalcover3', 'pkgdata/fcModel_32x32x32.tflite'))
         args = ['-i', inimage, "--fc_model", str(example_model)]
         result = runner.invoke(qvs2, args)
+        assert result.output == ''
         assert result.exit_code == 0
 
         # specify a model by number
