@@ -4,7 +4,7 @@ variables:
   HTTP_PROXY:           "http://web-espproxy-usr.dmz:80"
   https_proxy:          "http://web-espproxy-usr.dmz:80"
   http_proxy:           "http://web-espproxy-usr.dmz:80"
-  no_proxy:             athena200.dnr.qld.gov.au
+  no_proxy:             docker,athena200.dnr.qld.gov.au
   build_version:        v3.5.3
   source_def_file:      des.def
   dev_registry_path:    matthew.parkinson/safe_build
