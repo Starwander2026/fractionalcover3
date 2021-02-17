@@ -1,16 +1,24 @@
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import logging
 
 import click
 import coloredlogs
 import numpy as np
-import qvf
+try:
+    import qvf
+    from rsc.utils import DNscaling, history, spectra
+except ImportError:
+    _has_rsc = False
+else:
+    _has_rsc = True
+
+import sys
 import tflite_runtime.interpreter as tflite
 from fractionalcover3 import unmixcover
 from fractionalcover3.data import get_model
 from osgeo import gdal
 from rios import applier, imageio
-from rsc.utils import DNscaling, history, spectra
 
 from fractionalcover3 import __version__
 
@@ -54,7 +62,9 @@ def fractional_cover_surface_reflectance(
     # setup logger
     for i in range(verbosity):
         coloredlogs.increase_verbosity()
-
+    if not _has_rsc:
+        logger.error(f"This script assumes module rsc is available.")
+        sys.exit(1)
     # check valid input file
     if qvf.stage(inimage) != "dbg":
         logger.error(f"Input stage must be dbg ({qvf.stage(inimage)} supplied)")

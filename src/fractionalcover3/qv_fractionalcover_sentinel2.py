@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
 Use the existing Landsat fractional cover model to calculate
@@ -10,16 +11,22 @@ import click
 import coloredlogs
 import numpy as np
 from scipy.ndimage import median_filter
-import qvf
+try:
+    import qvf
+    from rsc.utils import DNscaling, history, spectra
+except ImportError:
+    _has_rsc = False
+else:
+    _has_rsc = True
+
+import sys
 import tflite_runtime.interpreter as tflite
 from fractionalcover3 import unmixcover
 from fractionalcover3.data import get_model
 from osgeo import gdal
 from rios import applier, imageio
-from rsc.utils import DNscaling, history, spectra
 
 from fractionalcover3 import __version__
-
 
 logger = logging.getLogger(__name__)
 coloredlogs.install(level=logging.WARNING)
@@ -74,7 +81,10 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity):
     # setup logger
     for i in range(verbosity):
         coloredlogs.increase_verbosity()
-
+    if not _has_rsc:
+        logger.error(f"This script assumes module rsc is available.")
+        sys.exit(1)
+        
     # check valid inputs
     if qvf.stage(sfcref10) != "aba":
         logger.error(f"Input stage must be aba ({qvf.stage(sfcref10)} supplied)")
