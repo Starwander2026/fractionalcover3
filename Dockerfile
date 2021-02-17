@@ -11,9 +11,8 @@ RUN export no_proxy=athena200.dnr.qld.gov.au && \
     pip install --ignore-installed --no-deps gdal==3.0.4 --no-binary=gdal  && \
     pip install -r requirements.txt  && \
     pip install -r rsc-requirements.txt  && \
-    pip install . 
+    pip install fractionalcover3==1.0.4
     
-
 LABEL org.label-schema.name fractionalcover3
 LABEL org.label-schema.vcs-url https://gitlab.com/jrsrp/themes/cover/fractionalcover3
 LABEL org.label-schema.vcs-ref xxx

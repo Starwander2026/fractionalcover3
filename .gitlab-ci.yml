@@ -73,7 +73,7 @@ pagesbuild:
 deploy_dev_container:
   stage: build
   script:
-    - $BUILD_DOCKERFILE --build-arg package_version=${package_version} Dockerfile $test_dockerfile  
+    - $BUILD_DOCKERFILE Dockerfile $test_dockerfile  
   except:
     - tags
   tags:
