@@ -1,6 +1,6 @@
 FROM athena203:5050/matthew.parkinson/safe_build/jrsrp_base:sha256:fac19bb2372164002e1397866b635c12f3d118d40769916342f59c61b4db1980
 
-COPY . /opt/${CI_PROJECT_NAME}/
+COPY . /opt/fractionalcover3/
 
 RUN export no_proxy=athena200.dnr.qld.gov.au && \
     cd /opt/$CI_PROJECT_NAME  && \
@@ -14,7 +14,7 @@ RUN export no_proxy=athena200.dnr.qld.gov.au && \
     pip install . 
     
 
-LABEL org.label-schema.name $CI_PROJECT_NAME
-LABEL org.label-schema.vcs-url $CI_PROJECT_URL
-LABEL org.label-schema.vcs-ref $CI_COMMIT_SHORT_SHA
+LABEL org.label-schema.name fractionalcover3
+LABEL org.label-schema.vcs-url https://gitlab.com/jrsrp/themes/cover/fractionalcover3
+LABEL org.label-schema.vcs-ref xxx
 
