@@ -5,6 +5,7 @@ variables:
   dev_registry_path:    matthew.parkinson/safe_build
   prod_registry_path:   matthew.parkinson/prod_assets
   test_dockerfile:      $DOCKER_DEV_REGISTRY/$dev_registry_path/fractionalcover3:$CI_COMMIT_SHORT_SHA
+  package_version:      1.0.4
   
 
 
@@ -72,7 +73,7 @@ pagesbuild:
 deploy_dev_container:
   stage: build
   script:
-    - $BUILD_DOCKERFILE Dockerfile $test_dockerfile  
+    - $BUILD_DOCKERFILE --build-arg package_version=${package_version} Dockerfile $test_dockerfile  
   except:
     - tags
   tags:
