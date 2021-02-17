@@ -1,10 +1,16 @@
 variables:
-  GIT_STRATEGY: clone
-  HTTPS_PROXY: "http://web-espproxy-usr.dmz:80"
-  HTTP_PROXY: "http://web-espproxy-usr.dmz:80"
-  https_proxy: "http://web-espproxy-usr.dmz:80"
-  http_proxy: "http://web-espproxy-usr.dmz:80"
-  no_proxy: athena200.dnr.qld.gov.au
+  GIT_STRATEGY:         clone
+  HTTPS_PROXY:          "http://web-espproxy-usr.dmz:80"
+  HTTP_PROXY:           "http://web-espproxy-usr.dmz:80"
+  https_proxy:          "http://web-espproxy-usr.dmz:80"
+  http_proxy:           "http://web-espproxy-usr.dmz:80"
+  no_proxy:             athena200.dnr.qld.gov.au
+  build_version:        v3.5.3
+  source_def_file:      des.def
+  dev_registry_path:    matthew.parkinson/safe_build
+  prod_registry_path:   matthew.parkinson/prod_assets
+  test_dockerfile:      $DOCKER_DEV_REGISTRY/$dev_registry_path/fractionalcover3:$CI_COMMIT_SHORT_SHA
+  
 
 
 stages:
@@ -70,13 +76,12 @@ deploy_dev_container:
   stage: build
   script:
     - singularity remote use des
-    - envsubst '${CI_PROJECT_NAME},${CI_PROJECT_URL},${CI_COMMIT_TAG},${CI_COMMIT_SHORT_SHA}' < project.def > project2.def
-    - sudo singularity build --force project.sif project2.def
-    - singularity push -U project.sif library://qldrsc_sysadmin/rsc/${CI_PROJECT_NAME}:dev
-  tags:
-    - shell
+    - envsubst '${CI_PROJECT_NAME},${CI_PROJECT_URL},${CI_COMMIT_TAG},${CI_COMMIT_SHORT_SHA}' < Dockerfile > Dockerfile2
+    - $BUILD_DOCKERFILE Dockerfile2 $test_dockerfile  
   except:
-    - tags  
+    - tags
+  tags:
+    - build
 
 pages:
   stage: deploy
