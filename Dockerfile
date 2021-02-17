@@ -9,9 +9,10 @@ RUN export no_proxy=athena200.dnr.qld.gov.au && \
     pip install -U setuptools  && \
     pip install numpy  && \
     pip install --ignore-installed --no-deps gdal==3.0.4 --no-binary=gdal  && \
-    pip install -r requirements.txt  && \
-    pip install -r rsc-requirements.txt  && \
-    pip install . 
+    pip install -r requirements.txt  
+    #&& \
+    #pip install -r rsc-requirements.txt  && \
+    #pip install . 
     
 
 LABEL org.label-schema.name fractionalcover3
