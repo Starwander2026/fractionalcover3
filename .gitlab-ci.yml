@@ -77,7 +77,7 @@ pagesbuild:
 deploy_dev_container:
   stage: build
   script:
-    - $BUILD_DOCKERFILE Dockerfile2 $test_dockerfile  
+    - $BUILD_DOCKERFILE Dockerfile $test_dockerfile  
   except:
     - tags
   tags:
