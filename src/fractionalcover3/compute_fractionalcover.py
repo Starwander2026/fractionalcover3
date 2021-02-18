@@ -42,9 +42,11 @@ model distributed with the package. If a filename is supplied it will use the
 model from the given path.""",
 )
 @click.option("-v", "--verbose", "verbosity", count=True)
+@click.option('--alow-missisng-metadata', is_flag=True)
 @click.version_option(version=__version__)
 def fractional_cover_surface_reflectance(
-    inimage, outimage=None, fc_model=None, verbosity=0
+    inimage, outimage=None, fc_model=None, verbosity=0,
+    alow_missisng_metadata
 ):
     """Generate fractional cover imager from a surface reflectance image.
 
@@ -117,7 +119,7 @@ def fractional_cover_surface_reflectance(
     logger.info("Predicting cover")
     applier.apply(unmixTMSurf, inFiles, outFiles, otherArgs)
     logger.info(f"Adding metadata to {outimage}")
-    insertHistoryMeta(inimage, outimage)
+    insertHistoryMeta(inimage, outimage, allow_missing_metadata)
     # insert scaling
     DNscaling.writeDNscaleStackToFile(outimage, otherArgs.outDNscaleStack)
 
@@ -193,7 +195,7 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     outputs.outimage = outArray
 
 
-def insertHistoryMeta(inimage, outimage):
+def insertHistoryMeta(inimage, outimage, strict=False):
     """
     Inserts meta data and history into the unmixed image.
     """
@@ -210,7 +212,7 @@ def insertHistoryMeta(inimage, outimage):
         Layer 2. Green fraction
         Layer 3. Non-green fraction
         """
-    history.insertMetadataFilename(outimage, [inimage], meta)
+    history.insertMetadataFilename(outimage, [inimage], meta, strict)
 
 
 if __name__ == "__main__":
