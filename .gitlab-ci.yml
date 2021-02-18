@@ -116,8 +116,6 @@ deploy_package:
   - http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= twine upload --repository rscpi dist/*
   tags:
   - shell
-  only:
-  - tags
 
 
 deploy_container:
