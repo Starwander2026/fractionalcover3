@@ -49,8 +49,6 @@ test:
       - dist
   tags:
     - rapidfire, docker
-  only:
-    - master
 
 
 pagesbuild:
