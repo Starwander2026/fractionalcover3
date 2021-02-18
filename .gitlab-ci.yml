@@ -114,6 +114,7 @@ deploy_package:
   stage: deploy_package
   script:
   - python3 -m venv .venv
+  - source .venv/bin/activate
   - pip install -U pip
   - source .venv/bin/activate
   - pip install twine
