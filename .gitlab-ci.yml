@@ -55,6 +55,7 @@ pagesbuild:
   image: "qldrsc/jrsrp_base:p37-1.0.2"
   dependencies:
     - test
+  allow_failure: true
   script:
   - pip install -I -r requirements.txt
   - pip install -I -r doc-requirements.txt
