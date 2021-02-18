@@ -34,6 +34,7 @@ test:
     - pip install -U setuptools
     - pip install numpy==1.19.2
     - pip install gdal==3.0.4
+    - export no_proxy="*.dnr.qld.gov.au,127.*,10.*,athena*,athena200,athena201,athena202,athena203,athena204,athena205,athena200.dnr.qld.gov.au,athena201.dnr.qld.gov.au,athena202.dnr.qld.gov.au,athena203.dnr.qld.gov.au,athena204.dnr.qld.gov.au,athena205.dnr.qld.gov.au"
     - pip install -r requirements.txt
     - pip install -r rsc-requirements.txt
     - export LC_ALL=C.UTF-8
