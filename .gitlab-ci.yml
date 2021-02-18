@@ -11,6 +11,7 @@ variables:
 stages:
   - test
   - build
+  - test_container
   - deploy
 
 
@@ -80,7 +81,7 @@ deploy_dev_container:
 
 
 dev_container_test:
-  stage: test
+  stage: test_container
   script: 
     - $RUN_DOCKER_IMAGE $dev_dockerimage compute_fractionalcover.py --help
 
