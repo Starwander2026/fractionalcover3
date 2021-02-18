@@ -1,6 +1,12 @@
 FROM registry.gitlab.com/jrsrp/themes/cover/fractionalcover3
 COPY rsc-requirements.txt /opt/rsc-requirements.txt
 ENV no_proxy=athena200.dnr.qld.gov.au
+ENV HTTPS_PROXY="http://web-espproxy-usr.dmz:80"
+ENV HTTP_PROXY="http://web-espproxy-usr.dmz:80"
+ENV https_proxy="http://web-espproxy-usr.dmz:80"
+ENV http_proxy="http://web-espproxy-usr.dmz:80"
+
+
 RUN pip install -r /opt/rsc-requirements.txt
 
 LABEL org.label-schema.name fractionalcover3
