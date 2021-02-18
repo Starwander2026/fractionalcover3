@@ -1,26 +1,19 @@
 variables:
   GIT_STRATEGY:         clone
-  build_version:        v3.5.3
-  source_def_file:      des.def
-  dev_registry_path:    matthew.parkinson/safe_build
-  prod_registry_path:   matthew.parkinson/prod_assets
-  test_dockerfile:      $DOCKER_DEV_REGISTRY/$dev_registry_path/fractionalcover3:$CI_COMMIT_SHORT_SHA
-  
   HTTPS_PROXY:          "http://web-espproxy-usr.dmz:80"
   HTTP_PROXY:           "http://web-espproxy-usr.dmz:80"
   https_proxy:          "http://web-espproxy-usr.dmz:80"
   http_proxy:           "http://web-espproxy-usr.dmz:80"
-
+  no_proxy:             "*.dnr.qld.gov.au,127.*,10.*,athena*,athena200,athena201,athena202,athena203,athena204,athena205,athena200.dnr.qld.gov.au,athena201.dnr.qld.gov.au,athena202.dnr.qld.gov.au,athena203.dnr.qld.gov.au,athena204.dnr.qld.gov.au,athena205.dnr.qld.gov.au"
 
 stages:
   - test
-  - deploy_package
-  - build
+  - build_doc
   - deploy
 
 
 # test that the python code passes and builds
-test:
+test_package:
   stage: test
   image: "qldrsc/jrsrp_base:p37-1.0.2"
   script:
@@ -35,7 +28,6 @@ test:
     - pip install -U setuptools
     - pip install numpy==1.19.2
     - pip install gdal==3.0.4
-    - export no_proxy="*.dnr.qld.gov.au,127.*,10.*,athena*,athena200,athena201,athena202,athena203,athena204,athena205,athena200.dnr.qld.gov.au,athena201.dnr.qld.gov.au,athena202.dnr.qld.gov.au,athena203.dnr.qld.gov.au,athena204.dnr.qld.gov.au,athena205.dnr.qld.gov.au"
     - pip install -r requirements.txt
     - pip install -r rsc-requirements.txt
     - export LC_ALL=C.UTF-8
@@ -54,12 +46,9 @@ test:
 
 
 pagesbuild:
-  stage: build
+  stage: build_doc
   image: "qldrsc/jrsrp_base:p37-1.0.2"
-  dependencies:
-    - test
   script:
-  - export no_proxy="*.dnr.qld.gov.au,127.*,10.*,athena*,athena200,athena201,athena202,athena203,athena204,athena205,athena200.dnr.qld.gov.au,athena201.dnr.qld.gov.au,athena202.dnr.qld.gov.au,athena203.dnr.qld.gov.au,athena204.dnr.qld.gov.au,athena205.dnr.qld.gov.au"
   - pip install -I -r requirements.txt
   - pip install -I -r doc-requirements.txt
   - pip install -I -r rsc-requirements.txt
@@ -74,14 +63,6 @@ pagesbuild:
     - master
     - tags
 
-deploy_dev_container:
-  stage: build
-  script:
-    - $BUILD_DOCKERFILE Dockerfile $test_dockerfile  
-  except:
-    - tags
-  tags:
-    - build
 
 pages:
   stage: deploy
@@ -115,18 +96,4 @@ deploy_package:
   tags:
   - shell
 
-
-
-deploy_container:
-  stage: deploy
-  script:
-    - singularity remote use des
-    - envsubst '${CI_PROJECT_NAME},${CI_PROJECT_URL},${CI_COMMIT_TAG},${CI_COMMIT_SHORT_SHA}' < project.def > project2.def
-    - sudo singularity build --force project.sif project2.def
-    - singularity push -U project.sif library://qldrsc_sysadmin/rsc/${CI_PROJECT_NAME}:${CI_COMMIT_TAG}
-  tags:
-    - shell
-  only:
-    - tags
-  
   
