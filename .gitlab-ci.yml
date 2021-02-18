@@ -14,6 +14,7 @@ variables:
 
 stages:
   - test
+  - deploy_package
   - build
   - deploy
 
@@ -58,6 +59,7 @@ pagesbuild:
   dependencies:
     - test
   script:
+  - export no_proxy="*.dnr.qld.gov.au,127.*,10.*,athena*,athena200,athena201,athena202,athena203,athena204,athena205,athena200.dnr.qld.gov.au,athena201.dnr.qld.gov.au,athena202.dnr.qld.gov.au,athena203.dnr.qld.gov.au,athena204.dnr.qld.gov.au,athena205.dnr.qld.gov.au"
   - pip install -I -r requirements.txt
   - pip install -I -r doc-requirements.txt
   - pip install -I -r rsc-requirements.txt
@@ -103,7 +105,7 @@ pages:
 
 
 deploy_package:
-  stage: deploy
+  stage: deploy_package
   script:
   - python3 -m venv .venv
   - source .venv/bin/activate
