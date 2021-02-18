@@ -60,7 +60,7 @@ model distributed with the package. If a filename is supplied it will use the
 model from the given path.""",
 )
 @click.option("-v", "--verbose", "verbosity", count=True, default=0)
-@click.option('--alow-missisng-metadata', is_flag=True)
+@click.option('--allow-missisng-metadata', is_flag=True)
 @click.version_option(version=__version__)
 def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
     allow_missisng_metadata):
