@@ -1,0 +1,7 @@
+FROM registry.gitlab.com/jrsrp/themes/cover/fractionalcover3
+COPY rsc-requirements.txt /opt/rsc-requirements.txt
+RUN  pip install -r /opt/rsc-requirements.txt
+
+LABEL org.label-schema.name fractionalcover3
+LABEL org.label-schema.vcs-url https://gitlab.com/jrsrp/themes/cover/fractionalcover3
+LABEL org.label-schema.vcs-ref xxx
