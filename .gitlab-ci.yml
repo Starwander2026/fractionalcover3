@@ -114,6 +114,7 @@ deploy_package:
   stage: deploy_package
   script:
   - python3 -m venv .venv
+  - pip install -U pip
   - source .venv/bin/activate
   - pip install twine
   - http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= twine upload --repository rscpi dist/*
