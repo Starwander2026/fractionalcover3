@@ -6,6 +6,10 @@ variables:
   prod_registry_path:   matthew.parkinson/prod_assets
   test_dockerfile:      $DOCKER_DEV_REGISTRY/$dev_registry_path/fractionalcover3:$CI_COMMIT_SHORT_SHA
   
+  HTTPS_PROXY:          "http://web-espproxy-usr.dmz:80"
+  HTTP_PROXY:           "http://web-espproxy-usr.dmz:80"
+  https_proxy:          "http://web-espproxy-usr.dmz:80"
+  http_proxy:           "http://web-espproxy-usr.dmz:80"
 
 
 stages:
