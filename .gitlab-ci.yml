@@ -72,7 +72,7 @@ pagesbuild:
 deploy_dev_container:
   stage: build
   script:
-     - $BUILD_DOCKERFILE Dockerfile_rsc $dev_dockerimage
+     - $BUILD_DOCKERFILE Dockerfile $dev_dockerimage
   except:
     - tags
   tags:
