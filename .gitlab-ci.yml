@@ -10,6 +10,7 @@ variables:
 
 stages:
   - test
+  - deploy_package
   - build
   - test_container
   - deploy
@@ -84,6 +85,7 @@ deploy_dev_container:
 dev_container_test:
   stage: test_container
   script: 
+    - echo $RUN_DOCKER_IMAGE $dev_dockerimage compute_fractionalcover.py --help
     - $RUN_DOCKER_IMAGE $dev_dockerimage compute_fractionalcover.py --help
 
 
@@ -109,7 +111,7 @@ pages:
 
 
 deploy_package:
-  stage: deploy
+  stage: deploy_package
   script:
   - python3 -m venv .venv
   - source .venv/bin/activate
