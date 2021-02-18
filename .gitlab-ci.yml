@@ -72,10 +72,11 @@ pagesbuild:
 deploy_dev_container:
   stage: build
   script:
-    - $BUILD_DOCKERFILE Dockerfile $dev_dockerimage
-    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
+    - echo $BUILD_DOCKERFILE Dockerfile $dev_dockerimage
+    - mkdir .secrets
+    - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY --config .secrets
     - docker build -t registry.gitlab.com/jrsrp/themes/cover/fractionalcover3 .
-    - docker push registry.gitlab.com/jrsrp/themes/cover/fractionalcover3
+    - docker push registry.gitlab.com/jrsrp/themes/cover/fractionalcover3 --config .secrets
   except:
     - tags
   tags:
