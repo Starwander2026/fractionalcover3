@@ -120,7 +120,9 @@ def fractional_cover_surface_reflectance(
     logger.info("Predicting cover")
     applier.apply(unmixTMSurf, inFiles, outFiles, otherArgs)
     logger.info(f"Adding metadata to {outimage}")
-    insertHistoryMeta(inimage, outimage, allow_missing_metadata)
+    # strict is True or False
+    # allow_missing_metadata implies strict is False
+    insertHistoryMeta(inimage, outimage, (not allow_missing_metadata))
     # insert scaling
     DNscaling.writeDNscaleStackToFile(outimage, otherArgs.outDNscaleStack)
 
@@ -197,7 +199,7 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     outputs.outimage = outArray
 
 
-def insertHistoryMeta(inimage, outimage, strict=False):
+def insertHistoryMeta(inimage, outimage, strict=True):
     """
     Inserts meta data and history into the unmixed image.
     """

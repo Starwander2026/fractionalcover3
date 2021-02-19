@@ -158,7 +158,8 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
     
     applier.apply(unmixSen2sfcRef, infiles, outfiles, otherargs, controls=controls)
     DNscaling.writeDNscaleStackToFile(outfile, otherargs.outDNscaleStack)
-    addHistory(outfile, sfcref10, sfcref20, allow_missing_metadata)
+    # allow_missing_metadata = True implies strict = False
+    addHistory(outfile, sfcref10, sfcref20, (not allow_missing_metadata))
 
 
 def unmixSen2sfcRef(info, inputs, outputs, otherargs):
