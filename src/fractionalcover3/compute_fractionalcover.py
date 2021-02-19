@@ -68,10 +68,8 @@ def fractional_cover_surface_reflectance(
         logger.error(f"This script assumes module rsc is available.")
         sys.exit(1)
     # check valid input file
-    if  not qvf.stage(inimage) in ['dbg', 'dbi']:
-        logger.error(f"Input stage must be dbg or dbi ({qvf.stage(inimage)} supplied)")
-        sys.exit(2)
-
+    if qvf.stage(inimage) != "dbg":
+        logger.error(f"Input stage must be dbg ({qvf.stage(inimage)} supplied)")
 
     # fix up the default values
     if not outimage:
