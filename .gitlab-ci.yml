@@ -87,7 +87,7 @@ pages:
 
 
 deploy_package:
-  stage: deploy_package
+  stage: deploy
   script:
   - python3 -m venv .venv
   - source .venv/bin/activate
