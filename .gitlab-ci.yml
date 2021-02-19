@@ -1,19 +1,16 @@
 variables:
   GIT_STRATEGY:         clone
-  build_version:        v3.5.3
-  source_def_file:      des.def
-  dev_registry_path:    matthew.parkinson/safe_build
-  prod_registry_path:   matthew.parkinson/prod_assets
-  prod_dockerimage:     $DOCKER_PROD_REGISTRY/$dev_registry_path/fractionalcover3:$CI_COMMIT_SHORT_SHA
-  dev_dockerimage:      $DOCKER_DEV_REGISTRY/$dev_registry_path/fractionalcover3:dev
-  
+  HTTPS_PROXY:          "http://web-espproxy-usr.dmz:80"
+  HTTP_PROXY:           "http://web-espproxy-usr.dmz:80"
+  https_proxy:          "http://web-espproxy-usr.dmz:80"
+  http_proxy:           "http://web-espproxy-usr.dmz:80"
+  no_proxy:             "*.dnr.qld.gov.au,127.*,10.*,athena*,athena200,athena201,athena202,athena203,athena204,athena205,athena200.dnr.qld.gov.au,athena201.dnr.qld.gov.au,athena202.dnr.qld.gov.au,athena203.dnr.qld.gov.au,athena204.dnr.qld.gov.au,athena205.dnr.qld.gov.au"
 
 stages:
   - test
-  - deploy_package
-  - build
-  - test_container
+  - build_doc
   - deploy
+
 
 
 # test that the python code passes and builds
