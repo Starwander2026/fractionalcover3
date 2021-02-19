@@ -68,8 +68,10 @@ def fractional_cover_surface_reflectance(
         logger.error(f"This script assumes module rsc is available.")
         sys.exit(1)
     # check valid input file
-    if qvf.stage(inimage) != "dbg":
-        logger.error(f"Input stage must be dbg ({qvf.stage(inimage)} supplied)")
+    if  not qvf.stage(inimage) in ['dbg', 'dbi']:
+        logger.error(f"Input stage must be dbg or dbi ({qvf.stage(inimage)} supplied)")
+        sys.exit(2)
+
 
     # fix up the default values
     if not outimage:
@@ -114,6 +116,7 @@ def fractional_cover_surface_reflectance(
             [fracScale, fracScale, fracScale]
         )
     otherArgs.isOLI = qvf.isLandsatOLI(inimage)
+    otherArgs.stage = qvf.stage(inimage)
     inFiles.inimage = inimage
     outFiles.outimage = outimage
     logger.info("Predicting cover")
@@ -147,8 +150,9 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     ref = otherArgs.inDNscaleStack.DNtoUnits(inputs.inimage)
     inNullVal = otherArgs.inDNscaleStack.scaleList[0].nullValUnits
     if otherArgs.isOLI:
-        # Strip off the OLI band 1.
-        ref = ref[1:]
+        # Strip off the OLI band 1 (if dbg)
+        if otherArgs.stage == 'dbg':
+            ref = ref[1:]
         # Fudge the reflectance values to look like Landsat-7 ETM+
         # values, since this is what the cover model was fitted with.
         ref = spectra.fudgeOLItoETM_sfcRef(ref, inNullVal)

@@ -17,7 +17,7 @@ stages:
 
 
 # test that the python code passes and builds
-test:
+test_package:
   stage: test
   image: "qldrsc/jrsrp_base:p37-1.0.2"
   script:
@@ -50,7 +50,7 @@ test:
 
 
 pagesbuild:
-  stage: build
+  stage: build_doc
   image: "qldrsc/jrsrp_base:p37-1.0.2"
   dependencies:
     - test
@@ -69,22 +69,6 @@ pagesbuild:
   except:
     - master
     - tags
-
-deploy_dev_container:
-  stage: build
-  script:
-     - $BUILD_DOCKERFILE Dockerfile $dev_dockerimage
-  except:
-    - tags
-  tags:
-    - build
-
-
-dev_container_test:
-  stage: test_container
-  script: 
-    - echo $RUN_DOCKER_IMAGE $dev_dockerimage compute_fractionalcover.py --help
-    - $RUN_DOCKER_IMAGE $dev_dockerimage compute_fractionalcover.py --help
 
 
 pages:
@@ -114,23 +98,9 @@ deploy_package:
   - python3 -m venv .venv
   - source .venv/bin/activate
   - pip install -U pip
-  - source .venv/bin/activate
   - pip install twine
   - http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= twine upload --repository rscpi dist/*
   tags:
   - shell
 
-
-deploy_container:
-  stage: deploy
-  script:
-    - singularity remote use des
-    - envsubst '${CI_PROJECT_NAME},${CI_PROJECT_URL},${CI_COMMIT_TAG},${CI_COMMIT_SHORT_SHA}' < project.def > project2.def
-    - sudo singularity build --force project.sif project2.def
-    - singularity push -U project.sif library://qldrsc_sysadmin/rsc/${CI_PROJECT_NAME}:${CI_COMMIT_TAG}
-  tags:
-    - shell
-  only:
-    - tags
-  
   
