@@ -296,7 +296,7 @@ def addHistory(outfile, sfcref10, sfcref20, strict):
         the adjustments published in Flood (2017).
     """
     parents = [sfcref10, sfcref20]
-    history.insertMetadataFilename(outfile, parents, opt, strict)
+    history.insertMetadataFilename(outfile, parents, opt, strict=strict)
 
 
 if __name__ == "__main__":

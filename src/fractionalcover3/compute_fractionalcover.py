@@ -214,7 +214,7 @@ def insertHistoryMeta(inimage, outimage, strict=False):
         Layer 2. Green fraction
         Layer 3. Non-green fraction
         """
-    history.insertMetadataFilename(outimage, [inimage], meta, strict)
+    history.insertMetadataFilename(outimage, [inimage], meta, strict=strict)
 
 
 if __name__ == "__main__":
