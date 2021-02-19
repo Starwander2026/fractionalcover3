@@ -14,6 +14,6 @@ humanfriendly==8.2        # via coloredlogs
 numpy==1.19.2             # via -c requirements.txt, rsc, scipy
 psycopg2-binary==2.8.6    # via rsc
 rios==1.4.10              # via -r rsc-requirements.in, rsc
-rsc==0.3.8.post0.dev13+g2ff974c                # via -r rsc-requirements.in
+rsc==0.3.8.post0.dev14+g86fbfe1                # via -r rsc-requirements.in
 scipy==1.5.2              # via -r rsc-requirements.in
 click==7.1.2
