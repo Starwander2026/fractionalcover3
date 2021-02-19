@@ -60,10 +60,10 @@ model distributed with the package. If a filename is supplied it will use the
 model from the given path.""",
 )
 @click.option("-v", "--verbose", "verbosity", count=True, default=0)
-@click.option('--allow-missisng-metadata', is_flag=True)
+@click.option('--allow-missing-metadata', is_flag=True)
 @click.version_option(version=__version__)
 def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
-    allow_missisng_metadata):
+    allow_missing_metadata):
     """Generate fractional cover image from a Sentinel2 surface reflectance image.
 
     Assume that the input is scaled surface reflectance, and is stage aba.

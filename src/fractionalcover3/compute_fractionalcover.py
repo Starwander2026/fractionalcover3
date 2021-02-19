@@ -42,11 +42,11 @@ model distributed with the package. If a filename is supplied it will use the
 model from the given path.""",
 )
 @click.option("-v", "--verbose", "verbosity", count=True)
-@click.option('--allow-missisng-metadata', is_flag=True)
+@click.option('--allow-missing-metadata', is_flag=True)
 @click.version_option(version=__version__)
 def fractional_cover_surface_reflectance(
-    inimage, outimage=None, fc_model=None, verbosity=0,
-    allow_missisng_metadata
+    inimage, allow_missing_metadata, outimage=None, fc_model=None, verbosity=0,
+    
 ):
     """Generate fractional cover imager from a surface reflectance image.
 
