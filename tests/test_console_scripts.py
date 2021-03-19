@@ -52,19 +52,19 @@ def test_qv_fractionalcover_sentinel2(tmp_path, capsys):
     pytest.importorskip("rsc")
     inimage = data.sentinel2_refimage()[0]
     outimage = "test.img"
-    args = ['-i', inimage, '-o', outimage, '-vv']
     runner = CliRunner()
     with runner.isolated_filesystem():
+        args = ['-i', inimage, '-o', outimage, '-vv', '--allow-missing-metadata']
         result = runner.invoke(qvs2, args)
         assert result.exit_code == 0
         # specify a model by file
         example_model = Path(pkg_resources.resource_filename('fractionalcover3', 'pkgdata/fcModel_32x32x32.tflite'))
-        args = ['-i', inimage, "--fc_model", str(example_model), '--allow-missing-metadata']
+        args = ['-i', inimage, "--fc_model", str(example_model), '--allow-missing-metadata', '-vv']
         result = runner.invoke(qvs2, args)
         assert result.exit_code == 0
 
         # specify a model by number
-        args = ['-i', inimage, "--fc_model", "2", '--allow-missing-metadata']
+        args = ['-i', inimage, "--fc_model", "2", '--allow-missing-metadata', '-vv']
         result = runner.invoke(qvs2, args)
         assert result.exit_code == 0
 
