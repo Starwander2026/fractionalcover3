@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+## [1.0.4dev] - [2021-03-19]
+ - Allow passing of `--allow-missing-metadata` to the scripts. This allows the use of development
+   containers which may not have the correct metadata to be tested.
+
 ## [1.0.3] - [2021-01-19]
 ### Changed
 - Default stage for the landsat single date fractional cover product changed from dpa to dp0.
