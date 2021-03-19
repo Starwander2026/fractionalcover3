@@ -29,7 +29,7 @@ rios==1.4.10
     # via
     #   -r rsc-requirements.in
     #   rsc
-rsc==0.3.11.dev0
+rsc==0.3.11.dev2
     # via -r rsc-requirements.in
 scipy==1.6.1
     # via -r rsc-requirements.in
