@@ -48,4 +48,4 @@ MANIFEST
 # Per-project virtualenvs
 .venv*/
 .venv37*/
-
+cov_html/

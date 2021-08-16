@@ -1,20 +1,20 @@
 variables:
-  GIT_STRATEGY: clone
-  HTTPS_PROXY: "http://web-espproxy-usr.dmz:80"
-  HTTP_PROXY: "http://web-espproxy-usr.dmz:80"
-  https_proxy: "http://web-espproxy-usr.dmz:80"
-  http_proxy: "http://web-espproxy-usr.dmz:80"
-  no_proxy: athena200.dnr.qld.gov.au
-
+  GIT_STRATEGY:         clone
+  HTTPS_PROXY:          "http://web-espproxy-usr.dmz:80"
+  HTTP_PROXY:           "http://web-espproxy-usr.dmz:80"
+  https_proxy:          "http://web-espproxy-usr.dmz:80"
+  http_proxy:           "http://web-espproxy-usr.dmz:80"
+  no_proxy:             "*.dnr.qld.gov.au,127.*,10.*,athena*,athena200,athena201,athena202,athena203,athena204,athena205,athena200.dnr.qld.gov.au,athena201.dnr.qld.gov.au,athena202.dnr.qld.gov.au,athena203.dnr.qld.gov.au,athena204.dnr.qld.gov.au,athena205.dnr.qld.gov.au"
 
 stages:
   - test
-  - build
+  - build_doc
   - deploy
 
 
+
 # test that the python code passes and builds
-test:
+test_package:
   stage: test
   image: "qldrsc/jrsrp_base:p37-1.0.2"
   script:
@@ -30,7 +30,9 @@ test:
     - pip install numpy==1.19.2
     - pip install gdal==3.0.4
     - pip install -r requirements.txt
+    - cat rsc-requirements.txt
     - pip install -r rsc-requirements.txt
+    - pip freeze|grep rsc
     - export LC_ALL=C.UTF-8
     - export LANG=C.UTF-8
     - python3 setup.py test
@@ -47,10 +49,8 @@ test:
 
 
 pagesbuild:
-  stage: build
+  stage: build_doc
   image: "qldrsc/jrsrp_base:p37-1.0.2"
-  dependencies:
-    - test
   script:
   - pip install -I -r requirements.txt
   - pip install -I -r doc-requirements.txt
@@ -66,17 +66,6 @@ pagesbuild:
     - master
     - tags
 
-deploy_dev_container:
-  stage: build
-  script:
-    - singularity remote use des
-    - envsubst '${CI_PROJECT_NAME},${CI_PROJECT_URL},${CI_COMMIT_TAG},${CI_COMMIT_SHORT_SHA}' < project.def > project2.def
-    - sudo singularity build --force project.sif project2.def
-    - singularity push -U project.sif library://qldrsc_sysadmin/rsc/${CI_PROJECT_NAME}:dev
-  tags:
-    - shell
-  except:
-    - tags  
 
 pages:
   stage: deploy
@@ -113,16 +102,5 @@ deploy_package:
   - tags
 
 
-deploy_container:
-  stage: deploy
-  script:
-    - singularity remote use des
-    - envsubst '${CI_PROJECT_NAME},${CI_PROJECT_URL},${CI_COMMIT_TAG},${CI_COMMIT_SHORT_SHA}' < project.def > project2.def
-    - sudo singularity build --force project.sif project2.def
-    - singularity push -U project.sif library://qldrsc_sysadmin/rsc/${CI_PROJECT_NAME}:${CI_COMMIT_TAG}
-  tags:
-    - shell
-  only:
-    - tags
-  
+
   

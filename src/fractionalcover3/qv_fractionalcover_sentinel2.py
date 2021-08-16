@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 """
 Use the existing Landsat fractional cover model to calculate
@@ -10,16 +11,22 @@ import click
 import coloredlogs
 import numpy as np
 from scipy.ndimage import median_filter
-import qvf
+try:
+    import qvf
+    from rsc.utils import DNscaling, history, spectra
+except ImportError:
+    _has_rsc = False
+else:
+    _has_rsc = True
+
+import sys
 import tflite_runtime.interpreter as tflite
 from fractionalcover3 import unmixcover
 from fractionalcover3.data import get_model
 from osgeo import gdal
 from rios import applier, imageio
-from rsc.utils import DNscaling, history, spectra
 
 from fractionalcover3 import __version__
-
 
 logger = logging.getLogger(__name__)
 coloredlogs.install(level=logging.WARNING)
@@ -53,8 +60,10 @@ model distributed with the package. If a filename is supplied it will use the
 model from the given path.""",
 )
 @click.option("-v", "--verbose", "verbosity", count=True, default=0)
+@click.option('--allow-missing-metadata', is_flag=True)
 @click.version_option(version=__version__)
-def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity):
+def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
+    allow_missing_metadata):
     """Generate fractional cover image from a Sentinel2 surface reflectance image.
 
     Assume that the input is scaled surface reflectance, and is stage aba.
@@ -74,7 +83,10 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity):
     # setup logger
     for i in range(verbosity):
         coloredlogs.increase_verbosity()
-
+    if not _has_rsc:
+        logger.error(f"This script assumes module rsc is available.")
+        sys.exit(1)
+        
     # check valid inputs
     if qvf.stage(sfcref10) != "aba":
         logger.error(f"Input stage must be aba ({qvf.stage(sfcref10)} supplied)")
@@ -146,7 +158,8 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity):
     
     applier.apply(unmixSen2sfcRef, infiles, outfiles, otherargs, controls=controls)
     DNscaling.writeDNscaleStackToFile(outfile, otherargs.outDNscaleStack)
-    addHistory(outfile, sfcref10, sfcref20)
+    # allow_missing_metadata = True implies strict = False
+    addHistory(outfile, sfcref10, sfcref20, (not allow_missing_metadata))
 
 
 def unmixSen2sfcRef(info, inputs, outputs, otherargs):
@@ -270,7 +283,7 @@ def sharpen(swir, red, windowsize):
     return swirSharpened
 
 
-def addHistory(outfile, sfcref10, sfcref20):
+def addHistory(outfile, sfcref10, sfcref20, strict):
     """
     Add processing history
     """
@@ -284,7 +297,7 @@ def addHistory(outfile, sfcref10, sfcref20):
         the adjustments published in Flood (2017).
     """
     parents = [sfcref10, sfcref20]
-    history.insertMetadataFilename(outfile, parents, opt)
+    history.insertMetadataFilename(outfile, parents, opt, strict=strict)
 
 
 if __name__ == "__main__":

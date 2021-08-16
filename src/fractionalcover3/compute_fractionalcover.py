@@ -1,16 +1,24 @@
+#!/usr/bin/env python
 # -*- coding: utf-8 -*-
 import logging
 
 import click
 import coloredlogs
 import numpy as np
-import qvf
+try:
+    import qvf
+    from rsc.utils import DNscaling, history, spectra
+except ImportError:
+    _has_rsc = False
+else:
+    _has_rsc = True
+
+import sys
 import tflite_runtime.interpreter as tflite
 from fractionalcover3 import unmixcover
 from fractionalcover3.data import get_model
 from osgeo import gdal
 from rios import applier, imageio
-from rsc.utils import DNscaling, history, spectra
 
 from fractionalcover3 import __version__
 
@@ -34,9 +42,11 @@ model distributed with the package. If a filename is supplied it will use the
 model from the given path.""",
 )
 @click.option("-v", "--verbose", "verbosity", count=True)
+@click.option('--allow-missing-metadata', is_flag=True)
 @click.version_option(version=__version__)
 def fractional_cover_surface_reflectance(
-    inimage, outimage=None, fc_model=None, verbosity=0
+    inimage, allow_missing_metadata, outimage=None, fc_model=None, verbosity=0,
+    
 ):
     """Generate fractional cover imager from a surface reflectance image.
 
@@ -54,7 +64,9 @@ def fractional_cover_surface_reflectance(
     # setup logger
     for i in range(verbosity):
         coloredlogs.increase_verbosity()
-
+    if not _has_rsc:
+        logger.error(f"This script assumes module rsc is available.")
+        sys.exit(1)
     # check valid input file
     if qvf.stage(inimage) != "dbg":
         logger.error(f"Input stage must be dbg ({qvf.stage(inimage)} supplied)")
@@ -102,12 +114,15 @@ def fractional_cover_surface_reflectance(
             [fracScale, fracScale, fracScale]
         )
     otherArgs.isOLI = qvf.isLandsatOLI(inimage)
+    otherArgs.stage = qvf.stage(inimage)
     inFiles.inimage = inimage
     outFiles.outimage = outimage
     logger.info("Predicting cover")
     applier.apply(unmixTMSurf, inFiles, outFiles, otherArgs)
     logger.info(f"Adding metadata to {outimage}")
-    insertHistoryMeta(inimage, outimage)
+    # strict is True or False
+    # allow_missing_metadata implies strict is False
+    insertHistoryMeta(inimage, outimage, (not allow_missing_metadata))
     # insert scaling
     DNscaling.writeDNscaleStackToFile(outimage, otherArgs.outDNscaleStack)
 
@@ -135,8 +150,9 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     ref = otherArgs.inDNscaleStack.DNtoUnits(inputs.inimage)
     inNullVal = otherArgs.inDNscaleStack.scaleList[0].nullValUnits
     if otherArgs.isOLI:
-        # Strip off the OLI band 1.
-        ref = ref[1:]
+        # Strip off the OLI band 1 (if dbg)
+        if otherArgs.stage == 'dbg':
+            ref = ref[1:]
         # Fudge the reflectance values to look like Landsat-7 ETM+
         # values, since this is what the cover model was fitted with.
         ref = spectra.fudgeOLItoETM_sfcRef(ref, inNullVal)
@@ -183,7 +199,7 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     outputs.outimage = outArray
 
 
-def insertHistoryMeta(inimage, outimage):
+def insertHistoryMeta(inimage, outimage, strict=True):
     """
     Inserts meta data and history into the unmixed image.
     """
@@ -200,7 +216,7 @@ def insertHistoryMeta(inimage, outimage):
         Layer 2. Green fraction
         Layer 3. Non-green fraction
         """
-    history.insertMetadataFilename(outimage, [inimage], meta)
+    history.insertMetadataFilename(outimage, [inimage], meta, strict=strict)
 
 
 if __name__ == "__main__":
