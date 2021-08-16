@@ -2,9 +2,16 @@
 
 ## [Unreleased]
 
-## [1.0.4dev] - [2021-03-19]
+## [1.0.5] - [2021-08-16]
+
+## Added
  - Allow passing of `--allow-missing-metadata` to the scripts. This allows the use of development
    containers which may not have the correct metadata to be tested.
+
+## [1.0.4] - [2021-02-18]
+### Changed
+- Default stage for the sentinel 2 single date fractional cover product changed from aja to aj0. (#13, !12)
+
 
 ## [1.0.3] - [2021-01-19]
 ### Changed
@@ -21,3 +28,4 @@
 
 ### Fixed
  - Bug in input null values fixed (#9, !10) and output null values fixed (#2, !7)
+

@@ -92,7 +92,7 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
         logger.error(f"Input stage must be aba ({qvf.stage(sfcref10)} supplied)")
     sfcref20 = qvf.changestage(sfcref10, "abb")
     if not outfile:
-        outfile = qvf.changestage(sfcref10, "aja")
+        outfile = qvf.changestage(sfcref10, "aj0")
     logger.info(f"outfile={outfile}")
     sfcref20 = qvf.changestage(sfcref10, "abb")
 
