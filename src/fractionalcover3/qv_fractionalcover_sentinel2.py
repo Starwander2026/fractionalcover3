@@ -46,7 +46,7 @@ CONTEXT_SETTINGS = dict(help_option_names=["-h", "--help"])
     help="Name of output fractional cover image (default is deduced from input)",
 )
 @click.option(
-    "--sharpenswir",
+    "--sharpenswir/--no-sharpenswir",
     help="Use LTSE sharpening instead of relying on cubic convolution resample to get the 20m SWIR to 10m",
     default=False,
 )
