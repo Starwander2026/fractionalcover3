@@ -2,9 +2,14 @@
 
 ## [Unreleased]
 
+## [1.0.6] - [2021-08-19]
+
+### Fixed
+- A bug that could cause unintended SWIR sharpening in `qv_fractionalcver_sentinel2.py` was fixed (#18, !17)
+
 ## [1.0.5] - [2021-08-16]
 
-## Added
+### Added
  - Allow passing of `--allow-missing-metadata` to the scripts. This allows the use of development
    containers which may not have the correct metadata to be tested.
 
