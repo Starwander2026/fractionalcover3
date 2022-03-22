@@ -1,106 +1,56 @@
 variables:
-  GIT_STRATEGY:         clone
-  HTTPS_PROXY:          "http://web-espproxy-usr.dmz:80"
-  HTTP_PROXY:           "http://web-espproxy-usr.dmz:80"
-  https_proxy:          "http://web-espproxy-usr.dmz:80"
-  http_proxy:           "http://web-espproxy-usr.dmz:80"
-  no_proxy:             "*.dnr.qld.gov.au,127.*,10.*,athena*,athena200,athena201,athena202,athena203,athena204,athena205,athena200.dnr.qld.gov.au,athena201.dnr.qld.gov.au,athena202.dnr.qld.gov.au,athena203.dnr.qld.gov.au,athena204.dnr.qld.gov.au,athena205.dnr.qld.gov.au"
+  GIT_STRATEGY:  clone
+  version_build: v3.5.3
+  DEFAULT_DEV_TAG: dev
+  DOCKER_IMAGE: artemis:5050/qldrsc/rsc/builder_python:latest-py39
+  project:     "fractionalcover3  1.0.0  fractionalcover3"
 
 stages:
   - test
-  - build_doc
   - deploy
+  - build_doc
+  - bridge
 
+default:
+  before_script:
+    - $BUILD_PYTHON_PACKAGE "$project"
 
-
-# test that the python code passes and builds
-test_package:
+test:
   stage: test
-  image: "qldrsc/jrsrp_base:p37-1.0.2"
   script:
-    # a minor problem with pip on this image
-    - python3 -m venv .venv --without-pip
-    - source .venv/bin/activate
-    - curl https://bootstrap.pypa.io/get-pip.py | python
-    - deactivate
-    - source .venv/bin/activate
-    - python3 -m pip install -U pip
-    - pip install wheel -q
-    - pip install -U setuptools
-    - pip install numpy==1.19.2
-    - pip install gdal==3.0.4
-    - pip install -r requirements.txt
-    - cat rsc-requirements.txt
-    - pip install -r rsc-requirements.txt
-    - pip freeze|grep rsc
-    - export LC_ALL=C.UTF-8
-    - export LANG=C.UTF-8
-    - python3 setup.py test
-    - python3 setup.py sdist
-
+        - $TEST_PYTHON_PACKAGE "$project"
   artifacts:
     untracked: false
     expire_in: 30 days
     paths:
       - cov_html
-      - dist
-  tags:
-    - rapidfire, docker
-
-
-pagesbuild:
-  stage: build_doc
-  image: "qldrsc/jrsrp_base:p37-1.0.2"
-  script:
-  - pip install -I -r requirements.txt
-  - pip install -I -r doc-requirements.txt
-  - pip install -I -r rsc-requirements.txt
-  - pip install -e .
-  - python3 setup.py build_sphinx
-  artifacts:
-    paths:
-    - build/sphinx/html 
-  tags:
-    - docker
-  except:
-    - master
-    - tags
-
+    reports:
+      junit: report.xml
 
 pages:
-  stage: deploy
-  image: "qldrsc/jrsrp_base:p37-1.0.2"
+  stage: build_doc
   script:
-  - pip install -I -r requirements.txt
-  - pip install -I -r doc-requirements.txt
-  - pip install -I -r rsc-requirements.txt
-  - pip install -e .
-  - python3 setup.py build_sphinx
-  - mv build/sphinx/html public
-  - mv cov_html public
+    - $PUBLISH_PYTHON_PACKAGE "$project"
   artifacts:
     paths:
     - public
-  tags:
-    - docker
   only:
-    - master
-    - tags
+    - main
 
 
-deploy_package:
+deploy:
   stage: deploy
   script:
-  - python3 -m venv .venv
-  - source .venv/bin/activate
-  - pip install -U pip
-  - pip install twine
-  - http_proxy= https_proxy= HTTP_PROXY= HTTPS_PROXY= twine upload --repository rscpi dist/*
+      - $RELEASE_PYTHON_PACKAGE_TO_PROD_REGISTRY "$project"
   tags:
-  - shell
+    - prod
   only:
-  - tags
+    - tags
 
-
-
-  
+bridge_to_app:
+  stage: bridge
+  rules:
+    - if: $CI_COMMIT_TAG != null
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  trigger:
+    project: jrsrp/containers/app/fractionalcover_container

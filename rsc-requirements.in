@@ -1,8 +1,0 @@
--c requirements.txt
---no-binary=gdal
-gdal==3.0.4
-rsc
-scipy
-rios
-coloredlogs
-click
