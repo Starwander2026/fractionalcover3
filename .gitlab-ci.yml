@@ -30,7 +30,12 @@ test:
 pages:
   stage: build_doc
   script:
-    - $PUBLISH_PYTHON_PACKAGE "$project"
+    - . /tools/setup.sh
+    - . /tools/parsers.sh
+    - ${DOCKER_EXEC_PYTHON} pip3 install -r doc-requirements.txt
+    - ${DOCKER_EXEC_PYTHON} python3 setup.py build_sphinx
+    - mkdir -p public
+    - cp -r build/sphinx/html/* public/
   artifacts:
     paths:
     - public
