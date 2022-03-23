@@ -59,3 +59,5 @@ bridge_to_app:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   trigger:
     project: jrsrp/containers/app/fractionalcover_container
+  only:
+    - tags
