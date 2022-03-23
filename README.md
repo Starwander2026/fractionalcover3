@@ -14,19 +14,12 @@ network, as well as assessing the impact of human activities.
 
 This repository includes the code to build a singularity container.
 
-## Notes:
-
-Due to GLIb problems, I don't think this will work for 3.8. Stick with 3.7
-
 
 ## Installation:
 
-This package requires [numpy](https://numpy.org/) and the
-[tensoflow lite](https://www.tensorflow.org/lite) set of tools.
-The python packages for this are available from the 
-[python quickstart](https://www.tensorflow.org/lite/guide/python) page.
+This package requires [numpy](https://numpy.org/) and [tflite-runtime](https://www.tensorflow.org/lite/guide/python)
 
-If those packages are available, then installation should be straightforward. 
+If those packages are available, then installation should be straightforward.
 Here is an example:
 
 ```
@@ -51,27 +44,27 @@ python3 -m pip install click coloredlogs gdal==$(gdal-config --version) rios rsc
 ```
 
 Not all of these are on PyPI. The Raster Processing pacage `rios`, is
-available from github (check their 
+available from github (check their
 [documentatio](http://www.rioshome.org/en/latest/) ), but the `rsc` package
 is internal to the [JRSRP](https://www.jrsrp.org.au/). Contact the authors for
 more information on access.
 
-While the scripts won't function without these packages, they are included in 
-case they are useful templates for writing similar scripts to operate on 
-complete images. 
+While the scripts won't function without these packages, they are included in
+case they are useful templates for writing similar scripts to operate on
+complete images.
 
 
 
 ## Basic Usage
 
 The main function in the package is `unmix_fractional_cover`, which takes
-a numpy 3d array for surface reflectance (scaled between 0 and 1), and 
+a numpy 3d array for surface reflectance (scaled between 0 and 1), and
 produces a 3d array of fractional cover. The output has 3 bands, one for
 each bare, green and non-green components.
 
-The unmixining uses a tensoflow model. This is supplied as a 
+The unmixining uses a tensoflow model. This is supplied as a
 `tflite.Interpreter` object. There are three models provided with the package,
-each at varying levels of complexity. These can be selected by number, with 1 
+each at varying levels of complexity. These can be selected by number, with 1
 the simplest and 3 the most complex.
 
 The simplest example might look like:

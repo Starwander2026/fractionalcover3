@@ -2,6 +2,11 @@
 
 ## [Unreleased]
 
+### Changed
+ - Tested on python 3.9 and seems ok.
+ - Changed way requirements are managed to allow testing to work more generally, and to
+   be compatible with the new python publishing approach (!21).
+
 ## [1.0.6] - [2021-08-19]
 
 ### Fixed
