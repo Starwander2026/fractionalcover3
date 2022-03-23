@@ -3,3 +3,5 @@
 --trusted-host athena200.dnr.qld.gov.au
 --trusted-host artemis
 rsc
+scipy
+coloredlogs
