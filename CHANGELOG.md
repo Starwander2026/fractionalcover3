@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+## [1.0.8] - [2022-03-23]
 ### Changed
  - Tested on python 3.9 and seems ok.
  - Changed way requirements are managed to allow testing to work more generally, and to
