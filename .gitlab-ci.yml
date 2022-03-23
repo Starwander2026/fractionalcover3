@@ -55,9 +55,6 @@ deploy:
 bridge_to_app:
   stage: bridge
   rules:
-    - if: $CI_COMMIT_TAG != null
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG != null &&  $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   trigger:
     project: jrsrp/containers/app/fractionalcover_container
-  only:
-    - tags
