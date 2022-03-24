@@ -18,14 +18,16 @@ default:
 test:
   stage: test
   script:
-        - $TEST_PYTHON_PACKAGE "$project"
+        - . /tools/setup.sh
+        - . /tools/parsers.sh
+        - ${DOCKER_EXEC_PYTHON} python setup.py test
   artifacts:
     untracked: false
     expire_in: 30 days
     paths:
       - cov_html
     reports:
-      junit: report.xml
+      junit: junit.xml
 
 pages:
   stage: build_doc
