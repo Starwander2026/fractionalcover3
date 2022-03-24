@@ -13,9 +13,9 @@ stages:
 
 default:
   before_script:
-    - echo "\e[104mBuilding the package\e[0m"
+    - echo -e "\e[104mBuilding the package\e[0m"
     - $BUILD_PYTHON_PACKAGE "$project"
-
+    - echo -e "\e[104mCheck the statements to see what is happening\e[0m"
 test:
   stage: test
   script:
