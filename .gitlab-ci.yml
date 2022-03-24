@@ -28,6 +28,8 @@ test:
       - cov_html
     reports:
       junit: junit.xml
+  coverage: '/TOTAL.*\s+(\d+%)$/'
+
 
 pages:
   stage: build_doc
