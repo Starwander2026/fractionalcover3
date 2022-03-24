@@ -13,6 +13,7 @@ stages:
 
 default:
   before_script:
+    - echo "\e[104mBuilding the package\e[0m"
     - $BUILD_PYTHON_PACKAGE "$project"
 
 test:
