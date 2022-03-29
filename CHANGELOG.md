@@ -5,6 +5,7 @@
 ### Added
  - Now has a extras option, so you can do `pip install fractionalcover3[rsc]` which will install the packages
    needed if you were to run the scripts on the RSC system (#28, !31).
+ - Added information to metadata description (#29, !32)
 
 ## [1.0.8] - [2022-03-23]
 ### Changed
