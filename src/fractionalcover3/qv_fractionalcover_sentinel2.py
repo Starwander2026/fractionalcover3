@@ -86,7 +86,7 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
     if not _has_rsc:
         logger.error(f"This script assumes module rsc is available.")
         sys.exit(1)
-        
+
     # check valid inputs
     if qvf.stage(sfcref10) != "aba":
         logger.error(f"Input stage must be aba ({qvf.stage(sfcref10)} supplied)")
@@ -149,13 +149,13 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
     # don't output any information
     null_log = open('/dev/null', 'w')
     controls.setLoggingStream(null_log)
-    
+
     otherargs.sharpenswir = sharpenswir
 
     if sharpenswir:
         otherargs.windowsize = 7
         controls.setOverlap(otherargs.windowsize // 2)
-    
+
     applier.apply(unmixSen2sfcRef, infiles, outfiles, otherargs, controls=controls)
     DNscaling.writeDNscaleStackToFile(outfile, otherargs.outDNscaleStack)
     # allow_missing_metadata = True implies strict = False
@@ -291,10 +291,14 @@ def addHistory(outfile, sfcref10, sfcref20, strict):
     opt[
         "DESCRIPTION"
     ] = """
-        Fractional vegetation cover for Sentinel-2. This implementation is
+        Fractional vegetation cover v3.0 for Sentinel-2. This implementation is
         just the existing Landsat model applied directly to the corresponding
         bands of Sentinel-2, after fudging them to look like Landsat using
         the adjustments published in Flood (2017).
+
+	    Output is a 3 band image, with bands bare, green and Non-Green. Each
+        pixel represesents percentage cover of each component (scaled between
+        0 and 100).
     """
     parents = [sfcref10, sfcref20]
     history.insertMetadataFilename(outfile, parents, opt, strict=strict)
