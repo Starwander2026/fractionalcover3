@@ -2,7 +2,7 @@ variables:
   GIT_STRATEGY:  clone
   version_build: v3.5.3
   DEFAULT_DEV_TAG: dev
-  DOCKER_IMAGE: artemis:5050/qldrsc/rsc/builder_python:latest-py39
+  DOCKER_IMAGE: ${PROD_CONTAINER_REGISTRY}/builder_python:latest-py39
   project:     "fractionalcover3  1.0.0  fractionalcover3"
 
 stages:
@@ -13,6 +13,7 @@ stages:
 
 default:
   before_script:
+    - export
     - $BUILD_PYTHON_PACKAGE "$project"
 
 test:
