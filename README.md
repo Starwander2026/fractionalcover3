@@ -9,10 +9,17 @@ Vegetation fractional cover represents the exposed proportion of green, non-gree
 Landsat-scale ground cover information is important for soil erosion and nutrient flux estimates into the stream
 network, as well as assessing the impact of human activities.
 
+The fractional cover v3.0 model is a Multi Layer Perceptron (neural network) model architecture that uses surface 
+reflectance to estimate the three cover fractions of bare ground, photosynthetic vegetation (PV) and non-photosynthetic 
+vegetation (NPV). The MLP model was trained with Tensorflow using Landsat TM, ETM+ and OLI surface reflectance and 
+a collection of 4000 field observations of overstorey and ground cover. The field observations covered a wide 
+variety of vegetation, soil and climate types across Australia, collected between 1997 and 2018 following the 
+procedure outlined in
 
-## Container
+Muir, J., Schmidt, M., Tindall, D., Trevithick, R., Scarth, P. and Stewart, J.B., 2011. _Field measurement of 
+fractional ground cover: a technical handbook supporting ground cover monitoring for Australia_. 
+Australian Bureau of Agricultural and Resource Economics and Sciences (ABARES): Canberra, Australia.
 
-This repository includes the code to build a singularity container.
 
 
 ## Installation:
@@ -23,29 +30,25 @@ If those packages are available, then installation should be straightforward.
 Here is an example:
 
 ```
-python3 -m venv fc3
-source fc3/bin/activate
-
-python3 -m pip install -U pip
-python3 -m pip install numpy
-python3 -m pip install https://dl.google.com/coral/python/tflite_runtime-2.1.0.post1-cp37-cp37m-linux_x86_64.whl
-
-# and now the fc3 package:
-# from a wheel
-pip install fractionalcover3-0.0-py2.py3-none-any.whl
+python -m pip install git+https://gitlab.com/jrsrp/themes/cover/fractionalcover3#egg=fractionalcover3
 ```
 
 The package comes with two scripts to produce fractional cover images on RSC standard
 landsat surface reflectance and Sentinel2 Surface Reflectance. To use these scripts, you
-will require some additional dependencies:
+will require some additional dependencies, which you can install if you have access
+to them using the `rsc` option. For example:
 
 ```
-python3 -m pip install click coloredlogs gdal==$(gdal-config --version) rios rsc scipy
+# install numpy, then gdal first
+python -m pip install numpy
+python -m pip install gdal==$(gdal-config --version)
+python -m pip install git+https://gitlab.com/jrsrp/themes/cover/fractionalcover3#egg=fractionalcover3[rsc]
 ```
 
-Not all of these are on PyPI. The Raster Processing pacage `rios`, is
+Not all of the dependencies are on PyPI, so you may need to manually install 
+these from source first. The Raster Processing pacage `rios`, is
 available from github (check their
-[documentatio](http://www.rioshome.org/en/latest/) ), but the `rsc` package
+[documentation](http://www.rioshome.org/en/latest/) ), but the `rsc` package
 is internal to the [JRSRP](https://www.jrsrp.org.au/). Contact the authors for
 more information on access.
 
@@ -81,5 +84,20 @@ fractions = unmix_fractional_cover(inref,
                                        fc_model=data.get_model()
                                   )
 ```
+
+
+## How to Cite this Package
+
+You can cite this package using the DOI:
+
+@misc{scarthp2022,
+  title={JRSRP} {F}ractional {C}over 3.0,
+  author={Peter Scarth, Robert Denham, Fiona Watson},
+  year={2022},
+  month={08},
+  howpublished={\url{https://gitlab.com/jrsrp/themes/cover/fractionalcover3}},
+  doi={10.5281/zenodo.7008343}
+}
+
 
 

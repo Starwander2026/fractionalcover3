@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+## Added
+ - now has a DOI and citation instructions in README.md (#31, !35).
+
 ## [1.0.9] - [2022-03-39]
 
 ### Added
