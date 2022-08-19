@@ -90,6 +90,7 @@ fractions = unmix_fractional_cover(inref,
 
 You can cite this package using the DOI:
 
+```
 @misc{scarthp2022,
   title={JRSRP} {F}ractional {C}over 3.0,
   author={Peter Scarth, Robert Denham, Fiona Watson},
@@ -98,6 +99,6 @@ You can cite this package using the DOI:
   howpublished={\url{https://gitlab.com/jrsrp/themes/cover/fractionalcover3}},
   doi={10.5281/zenodo.7008343}
 }
-
+```
 
 
