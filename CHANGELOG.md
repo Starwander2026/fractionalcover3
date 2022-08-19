@@ -1,6 +1,8 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.10] - [2022-08-19]
+### Changed
+ - first public release
 
 ## Added
  - now has a DOI and citation instructions in README.md (#31, !35).
