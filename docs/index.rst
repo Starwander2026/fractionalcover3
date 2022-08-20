@@ -10,12 +10,15 @@ Contents
 .. toctree::
    :maxdepth: 2
 
+   readme
    fractionalcover3
-   
-   License <license>
-   Authors <authors>
-   Changelog <changelog>
-   Module Reference <api/modules>
+
+.. toctree::
+   :maxdepth: 1
+
+   changelog
+   license
+
 
 
 Indices and tables

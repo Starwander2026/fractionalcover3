@@ -4,3 +4,5 @@ sphinx-autopackagesummary
 sphinxcontrib-apidoc
 pandas
 sphinx-rtd-theme
+myst-parser
+scipy

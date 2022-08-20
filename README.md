@@ -14,7 +14,7 @@ reflectance to estimate the three cover fractions of bare ground, photosynthetic
 vegetation (NPV). The MLP model was trained with Tensorflow using Landsat TM, ETM+ and OLI surface reflectance and 
 a collection of 4000 field observations of overstorey and ground cover. The field observations covered a wide 
 variety of vegetation, soil and climate types across Australia, collected between 1997 and 2018 following the 
-procedure outlined in
+procedure outlined in:
 
 Muir, J., Schmidt, M., Tindall, D., Trevithick, R., Scarth, P. and Stewart, J.B., 2011. _Field measurement of 
 fractional ground cover: a technical handbook supporting ground cover monitoring for Australia_. 
@@ -30,7 +30,7 @@ If those packages are available, then installation should be straightforward.
 Here is an example:
 
 ```
-python -m pip install git+https://gitlab.com/jrsrp/themes/cover/fractionalcover3#egg=fractionalcover3
+python -m pip install fractionalcover3
 ```
 
 The package comes with two scripts to produce fractional cover images on RSC standard
@@ -42,7 +42,7 @@ to them using the `rsc` option. For example:
 # install numpy, then gdal first
 python -m pip install numpy
 python -m pip install gdal==$(gdal-config --version)
-python -m pip install git+https://gitlab.com/jrsrp/themes/cover/fractionalcover3#egg=fractionalcover3[rsc]
+python -m pip install fractionalcover3[rsc]
 ```
 
 Not all of the dependencies are on PyPI, so you may need to manually install 
@@ -57,7 +57,6 @@ case they are useful templates for writing similar scripts to operate on
 complete images.
 
 
-
 ## Basic Usage
 
 The main function in the package is `unmix_fractional_cover`, which takes
@@ -65,7 +64,7 @@ a numpy 3d array for surface reflectance (scaled between 0 and 1), and
 produces a 3d array of fractional cover. The output has 3 bands, one for
 each bare, green and non-green components.
 
-The unmixining uses a tensoflow model. This is supplied as a
+The unmixining uses a tensorflow model. This is supplied as a
 `tflite.Interpreter` object. There are three models provided with the package,
 each at varying levels of complexity. These can be selected by number, with 1
 the simplest and 3 the most complex.
