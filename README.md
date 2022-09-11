@@ -46,7 +46,7 @@ python -m pip install fractionalcover3[rsc]
 ```
 
 Not all of the dependencies are on PyPI, so you may need to manually install 
-these from source first. The Raster Processing pacage `rios`, is
+these from source first. The Raster Processing package `rios`, is
 available from github (check their
 [documentation](http://www.rioshome.org/en/latest/) ), but the `rsc` package
 is internal to the [JRSRP](https://www.jrsrp.org.au/). Contact the authors for
@@ -64,10 +64,10 @@ a numpy 3d array for surface reflectance (scaled between 0 and 1), and
 produces a 3d array of fractional cover. The output has 3 bands, one for
 each bare, green and non-green components.
 
-The unmixining uses a tensorflow model. This is supplied as a
-`tflite.Interpreter` object. There are three models provided with the package,
+The unmixing uses a tensorflow model. This is supplied as a
+`tflite.Interpreter` object. There are four models provided with the package,
 each at varying levels of complexity. These can be selected by number, with 1
-the simplest and 3 the most complex.
+the simplest and 4 the most complex.
 
 The simplest example might look like:
 
