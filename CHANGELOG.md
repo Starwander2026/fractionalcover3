@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+### Fixed
+ - Minor typos and clarification of README.md (#35, !39).
+
 ## [1.0.10] - [2022-08-19]
 ### Changed
  - first public release
