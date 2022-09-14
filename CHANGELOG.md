@@ -1,8 +1,11 @@
 # Changelog
 
 ## Unreleased
+
+## [1.0.12]
 ### Fixed
  - Minor typos and clarification of README.md (#35, !39).
+ - Fix author attribution (!40)
 
 ## [1.0.10] - [2022-08-19]
 ### Changed
