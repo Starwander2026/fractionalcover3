@@ -9,15 +9,15 @@ Vegetation fractional cover represents the exposed proportion of green, non-gree
 Landsat-scale ground cover information is important for soil erosion and nutrient flux estimates into the stream
 network, as well as assessing the impact of human activities.
 
-The fractional cover v3.0 model is a Multi Layer Perceptron (neural network) model architecture that uses surface 
-reflectance to estimate the three cover fractions of bare ground, photosynthetic vegetation (PV) and non-photosynthetic 
-vegetation (NPV). The MLP model was trained with Tensorflow using Landsat TM, ETM+ and OLI surface reflectance and 
-a collection of 4000 field observations of overstorey and ground cover. The field observations covered a wide 
-variety of vegetation, soil and climate types across Australia, collected between 1997 and 2018 following the 
+The fractional cover v3.0 model is a Multi Layer Perceptron (neural network) model architecture that uses surface
+reflectance to estimate the three cover fractions of bare ground, photosynthetic vegetation (PV) and non-photosynthetic
+vegetation (NPV). The MLP model was trained with Tensorflow using Landsat TM, ETM+ and OLI surface reflectance and
+a collection of 4000 field observations of overstorey and ground cover. The field observations covered a wide
+variety of vegetation, soil and climate types across Australia, collected between 1997 and 2018 following the
 procedure outlined in:
 
-Muir, J., Schmidt, M., Tindall, D., Trevithick, R., Scarth, P. and Stewart, J.B., 2011. _Field measurement of 
-fractional ground cover: a technical handbook supporting ground cover monitoring for Australia_. 
+Muir, J., Schmidt, M., Tindall, D., Trevithick, R., Scarth, P. and Stewart, J.B., 2011. _Field measurement of
+fractional ground cover: a technical handbook supporting ground cover monitoring for Australia_.
 Australian Bureau of Agricultural and Resource Economics and Sciences (ABARES): Canberra, Australia.
 
 
@@ -45,7 +45,7 @@ python -m pip install gdal==$(gdal-config --version)
 python -m pip install fractionalcover3[rsc]
 ```
 
-Not all of the dependencies are on PyPI, so you may need to manually install 
+Not all of the dependencies are on PyPI, so you may need to manually install
 these from source first. The Raster Processing package `rios`, is
 available from github (check their
 [documentation](http://www.rioshome.org/en/latest/) ), but the `rsc` package
@@ -55,6 +55,9 @@ more information on access.
 While the scripts won't function without these packages, they are included in
 case they are useful templates for writing similar scripts to operate on
 complete images.
+
+### Conda Installation Instructions
+- details to be added
 
 
 ## Basic Usage
