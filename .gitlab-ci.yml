@@ -39,7 +39,7 @@ stages:
 
 .pkginstall: &pkginstall
     - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
-    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env twine upload wheel build numpy -U
+    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env wheel build numpy -U
     - $DOCKER_EXEC pip install --no-cache-dir --ignore-installed --no-deps gdal[numpy]==$GDAL_VERSION --no-binary=gdal
     - $DOCKER_EXEC python3 -m pip install .[rsc]
     - $DOCKER_EXEC python3 -m build
@@ -138,6 +138,7 @@ deploy:
       - *dockercmd
       - ls dist_legacy
       - ls dist_current
+      - $DOCKER_EXEC python3 -m pip install twine
       - $DOCKER_EXEC python3 -m twine upload 
           --verbose 
           --cert ./ca-certificates.crt 
