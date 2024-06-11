@@ -139,13 +139,16 @@ deploy:
       - ls dist_legacy
       - ls dist_current
       - $DOCKER_EXEC python3 -m pip install twine
+      - mkdir to_upload
+      - cp dist_current/fractional*whl to_upload
+      - cp dist_current/fractional*tar.gz to_upload
+      - cp --no-clobber dist_legacy/fractional*whl to_upload
+      - ls to_upload
       - $DOCKER_EXEC python3 -m twine upload 
           --verbose 
           --cert ./ca-certificates.crt 
           --repository-url $PACKAGE_REGISTRY 
-          dist_legacy/fractional*whl
-          dist_current/fractional*whl
-          dist_current/fractional*tar.gz
+          to_upload/*
   tags:
     - prod
   only:
