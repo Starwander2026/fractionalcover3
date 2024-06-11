@@ -2,8 +2,10 @@ variables:
   GIT_STRATEGY:  clone
   version_build: v3.5.3
   DEFAULT_DEV_TAG: dev
-  DOCKER_IMAGE: ${PROD_CONTAINER_REGISTRY}/builder_python:latest-py39
+  DOCKER_NAME: fcover
+  DOCKER_EXEC: docker exec $DOCKER_NAME
   project:     "fractionalcover3  1.0.0  fractionalcover3"
+
 
 stages:
   - test
@@ -11,32 +13,113 @@ stages:
   - build_doc
   - bridge
 
-default:
-  before_script:
-    - export
-    - $BUILD_PYTHON_PACKAGE "$project"
 
-test:
+.sourcing: &toolsource
+  - . /tools/setup.sh
+  - . /tools/parsers.sh
+
+
+.dockercmd: &dockercmd
+    - export PACKAGE_REGISTRY=https://$(PackageProdRegistry)/api/v4/projects/${REGISTRY_PROJ_ID}/packages/pypi
+    - docker run -d -it
+        --name $DOCKER_NAME
+        --env https_proxy --env http_proxy
+        --env no_proxy
+        --env TWINE_PASSWORD=${REGISTRY_TOKEN}
+        --env TWINE_USERNAME=gitlab-ci-token
+        --env PACKAGE_REGISTRY
+        --env PIP_TRUSTED_HOST=artemis 
+        --env PIP_EXTRA_INDEX_URL=https://artemis/api/v4/projects/40/packages/pypi/simple 
+        --rm
+        --volume $(pwd):/project
+        --volume ${CA_CERTS}:/project/ca-certificates.crt
+        --workdir="/project"
+        $DOCKER_IMAGE bash
+
+
+.pkginstall: &pkginstall
+    - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
+    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env twine wheel build numpy -U
+    - $DOCKER_EXEC pip install --no-cache-dir --ignore-installed --no-deps gdal[numpy]==$GDAL_VERSION --no-binary=gdal
+    - $DOCKER_EXEC python3 -m pip install .[rsc]
+    - $DOCKER_EXEC python3 -m build
+    - |
+     cat <<EOF > pytest.ini
+     [pytest]
+     env =
+         RSCUTILS_ENV_STATE=external
+     EOF
+
+
+
+test_current:
   stage: test
   script:
-        - . /tools/setup.sh
-        - . /tools/parsers.sh
-        - ${DOCKER_EXEC_PYTHON} python setup.py test
+    - *toolsource
+    - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-current
+    - *dockercmd
+    - *pkginstall
+    - $DOCKER_EXEC pytest --cov --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
+    - mv dist dist_current
   artifacts:
     untracked: false
     expire_in: 30 days
     paths:
       - cov_html
+      - dist_current/fractiona*whl
+      - dist_current/fractional*.tar.gz
     reports:
-      junit: junit.xml
-  coverage: '/TOTAL.*\s+(\d+%)$/'
+      junit: report.xml
+
+test_edge:
+  stage: test
+  script:
+    - *toolsource
+    - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-edge
+    - *dockercmd
+    - *pkginstall
+    - $DOCKER_EXEC pytest --cov --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
+    - mv dist dist_edge
+  allow_failure: true
+  artifacts:
+    untracked: false
+    expire_in: 30 days
+    paths:
+      - cov_html
+      - dist_edge/fractiona*whl
+      - dist_edge/fractional*.tar.gz
+    reports:
+      junit: report.xml
+
+
+test_legacy:
+  stage: test
+  script:
+    - *toolsource
+    - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-3.10
+    - *dockercmd
+    - *pkginstall
+    - $DOCKER_EXEC pytest --cov --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
+    - mv dist dist_legacy
+  artifacts:
+    untracked: false
+    expire_in: 30 days
+    paths:
+      - cov_html
+      - dist_legacy/fractiona*whl
+      - dist_legacy/fractional*.tar.gz
+    reports:
+      junit: report.xml
+
 
 
 pages:
   stage: build_doc
   script:
-    - . /tools/setup.sh
-    - . /tools/parsers.sh
+    - *toolsource
+    - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-current
+    - *dockercmd
+    - *pkginstall
     - ${DOCKER_EXEC_PYTHON} pip3 install -r doc-requirements.txt
     - ${DOCKER_EXEC_PYTHON} python3 setup.py build_sphinx
     - mkdir -p public
