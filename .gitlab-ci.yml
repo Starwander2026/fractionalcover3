@@ -39,7 +39,7 @@ stages:
 
 .pkginstall: &pkginstall
     - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
-    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env twine wheel build numpy -U
+    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env twine upload wheel build numpy -U
     - $DOCKER_EXEC pip install --no-cache-dir --ignore-installed --no-deps gdal[numpy]==$GDAL_VERSION --no-binary=gdal
     - $DOCKER_EXEC python3 -m pip install .[rsc]
     - $DOCKER_EXEC python3 -m build
@@ -112,7 +112,6 @@ test_legacy:
       junit: report.xml
 
 
-
 pages:
   stage: build_doc
   script:
@@ -120,25 +119,38 @@ pages:
     - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-current
     - *dockercmd
     - *pkginstall
-    - ${DOCKER_EXEC_PYTHON} pip3 install -r doc-requirements.txt
-    - ${DOCKER_EXEC_PYTHON} python3 setup.py build_sphinx
+    - $DOCKER_EXEC pip3 install -r doc-requirements.txt
+    - $DOCKER_EXEC sphinx-build docs build/sphinx
     - mkdir -p public
-    - cp -r build/sphinx/html/* public/
+    - cp -r build/sphinx/* public/
   artifacts:
     paths:
     - public
-  rules:
-    - if: ($CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH)
+  only:
+    - main
 
 
 deploy:
   stage: deploy
   script:
-      - $RELEASE_PYTHON_PACKAGE_TO_PROD_REGISTRY "$project"
+      - *toolsource
+      - DOCKER_IMAGE=python:3-slim
+      - *dockercmd
+      - ls dist_legacy
+      - ls dist_current
+      - $DOCKER_EXEC python3 -m twine upload 
+          --verbose 
+          --cert ./ca-certificates.crt 
+          --repository-url $PACKAGE_REGISTRY 
+          dist_legacy/fractional*whl
+          dist_current/fractional*whl
+          dist_current/fractional*tar.gz
   tags:
     - prod
   only:
-    - tags
+    - tags      
+
+
 
 bridge_to_app:
   stage: bridge
