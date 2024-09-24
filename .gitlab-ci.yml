@@ -28,8 +28,8 @@ stages:
         --env TWINE_PASSWORD=${REGISTRY_TOKEN}
         --env TWINE_USERNAME=gitlab-ci-token
         --env PACKAGE_REGISTRY
-        --env PIP_TRUSTED_HOST=artemis 
-        --env PIP_EXTRA_INDEX_URL=https://artemis/api/v4/projects/40/packages/pypi/simple 
+        --env PIP_TRUSTED_HOST=artemis
+        --env PIP_EXTRA_INDEX_URL=https://artemis/api/v4/projects/40/packages/pypi/simple
         --rm
         --volume $(pwd):/project
         --volume ${CA_CERTS}:/project/ca-certificates.crt
@@ -39,7 +39,7 @@ stages:
 
 .pkginstall: &pkginstall
     - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
-    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env wheel build numpy -U
+    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env wheel build setuptools_scm numpy -U
     - $DOCKER_EXEC pip install --no-cache-dir --ignore-installed --no-deps gdal[numpy]==$GDAL_VERSION --no-binary=gdal
     - $DOCKER_EXEC python3 -m pip install .[rsc]
     - $DOCKER_EXEC python3 -m build
@@ -144,15 +144,15 @@ deploy:
       - cp dist_current/fractional*tar.gz to_upload
       - cp --no-clobber dist_legacy/fractional*whl to_upload
       - ls to_upload
-      - $DOCKER_EXEC python3 -m twine upload 
-          --verbose 
-          --cert ./ca-certificates.crt 
-          --repository-url $PACKAGE_REGISTRY 
+      - $DOCKER_EXEC python3 -m twine upload
+          --verbose
+          --cert ./ca-certificates.crt
+          --repository-url $PACKAGE_REGISTRY
           to_upload/*
   tags:
     - prod
   only:
-    - tags      
+    - tags
 
 
 

@@ -1,4 +1,4 @@
-import pkg_resources
+import importlib.resources as resources
 import tflite_runtime.interpreter as tflite
 from pathlib import Path
 
@@ -6,8 +6,7 @@ def landsat7_refimage():
     """
     Returns a path to the example landsat 7 reflectance images.
     """
-    refimagePath = pkg_resources.resource_filename("fractionalcover3",
-                                                    "pkgdata/l7tmre_sub_20190511_dbgm3.img")
+    refimagePath = resources.files("fractionalcover3") / "pkgdata/l7tmre_sub_20190511_dbgm3.img"
     return refimagePath
 
 
@@ -15,10 +14,8 @@ def sentinel2_refimage():
     """
     Returns a tuple path to the example sentinel2 reflectance images.
     """
-    refimagePath10m = pkg_resources.resource_filename("fractionalcover3",
-                                                    "pkgdata/cfmsre_sub_20200510_abam5.img")
-    refimagePath20m = pkg_resources.resource_filename("fractionalcover3",
-                                                    "pkgdata/cfmsre_sub_20200510_abbm5.img")
+    refimagePath10m = resources.files("fractionalcover3") / "pkgdata/cfmsre_sub_20200510_abam5.img"
+    refimagePath20m = resources.files("fractionalcover3") /  "pkgdata/cfmsre_sub_20200510_abbm5.img"
     return (refimagePath10m, refimagePath20m)
 
 
@@ -37,7 +34,7 @@ def get_model(n=2):
         A tensorflow lite interpreted model
         (tflite_runtime.interpreter.Interpreter)
     """
-    data_dir = Path(pkg_resources.resource_filename('fractionalcover3', 'pkgdata/'))
+    data_dir = resources.files("fractionalcover3") / 'pkgdata/'
 
     available_models = [data_dir / "fcModel_32x32x32.tflite",
                         data_dir / "fcModel_64x64x64.tflite",
