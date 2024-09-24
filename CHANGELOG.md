@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Changed
+  - Update package build via pyscaffold using `putup --upgrade`.
+  - Drop dependency on `pkg_resources` and use `importlib` instead. See !46.
+
 ## [1.0.12]
 ### Fixed
  - Minor typos and clarification of README.md (#35, !39).

@@ -23,7 +23,7 @@ def test_compute_fractionalcover(tmp_path):
     """
     pytest.importorskip("rsc")
     inimage = data.landsat7_refimage()
-    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dilm3.img'
+    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dp0m3.img'
     args = ["-i", inimage, "-o", outimage.as_posix(), '--allow-missing-metadata']
     runner = CliRunner()
     result = runner.invoke(cfc, args)
@@ -32,14 +32,14 @@ def test_compute_fractionalcover(tmp_path):
 
     # specify a model by file
     example_model = Path(pkg_resources.resource_filename('fractionalcover3', 'pkgdata/fcModel_32x32x32.tflite'))
-    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dilm3.img'
+    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dp0m3.img'
     args = ["--fc_model", str(example_model),  "-i", inimage, "-o", outimage.as_posix(), '--allow-missing-metadata']
     result = runner.invoke(cfc, args)
     assert result.exit_code == 0
 
     # specify a model by number
     example_model = Path(pkg_resources.resource_filename('fractionalcover3', 'pkgdata/fcModel_32x32x32.tflite'))
-    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dilm3.img'
+    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dp0m3.img'
     args = ["--fc_model", 1 ,  "-i", inimage, "-o", outimage.as_posix(), '--allow-missing-metadata']
     result = runner.invoke(cfc, args)
     assert result.exit_code == 0
