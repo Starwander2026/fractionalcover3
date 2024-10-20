@@ -1,10 +1,15 @@
 # Changelog
 
 ## Unreleased
+## [1.0.16] - [2024-10-21]
 
 ### Changed
   - Update package build via pyscaffold using `putup --upgrade`.
   - Drop dependency on `pkg_resources` and use `importlib` instead. See !46.
+
+## [1.0.13-1.0.15]
+  - CI/CD changes only, versions for deployment purposes.
+
 
 ## [1.0.12]
 ### Fixed
