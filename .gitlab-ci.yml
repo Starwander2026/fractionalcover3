@@ -39,7 +39,7 @@ stages:
 
 .pkginstall: &pkginstall
     - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
-    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env wheel build setuptools_scm numpy -U
+    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env build setuptools_scm numpy -U
     - $DOCKER_EXEC pip install --no-cache-dir --ignore-installed --no-deps gdal[numpy]==$GDAL_VERSION --no-binary=gdal
     - $DOCKER_EXEC python3 -m pip install .[rsc]
     - $DOCKER_EXEC python3 -m build
