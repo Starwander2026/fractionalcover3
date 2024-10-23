@@ -1,6 +1,12 @@
 # Changelog
 
 ## Unreleased
+## [1.0.17] - [2024-10-23]
+### Changed
+  - Use [`uv`](https://docs.astral.sh/uv/) to handle python in CI/CD (!48)
+### Fixed
+  - Update of package build omitted necessary `pyproject.toml` file (!48)
+
 ## [1.0.16] - [2024-10-21]
 
 ### Changed

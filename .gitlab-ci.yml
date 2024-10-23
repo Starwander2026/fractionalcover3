@@ -1,7 +1,9 @@
 variables:
   GIT_STRATEGY:  clone
+  GIT_DEPTH: 0
   version_build: v3.5.3
   DEFAULT_DEV_TAG: dev
+  DOCKER_IMAGE: ${PROD_CONTAINER_REGISTRY}/base_ubuntu:latest-gdallatest
   DOCKER_NAME: fcover
   DOCKER_EXEC: docker exec $DOCKER_NAME
   project:     "fractionalcover3  1.0.0  fractionalcover3"
@@ -18,7 +20,6 @@ stages:
   - . /tools/setup.sh
   - . /tools/parsers.sh
 
-
 .dockercmd: &dockercmd
     - export PACKAGE_REGISTRY=https://$(PackageProdRegistry)/api/v4/projects/${REGISTRY_PROJ_ID}/packages/pypi
     - docker run -d -it
@@ -28,8 +29,12 @@ stages:
         --env TWINE_PASSWORD=${REGISTRY_TOKEN}
         --env TWINE_USERNAME=gitlab-ci-token
         --env PACKAGE_REGISTRY
-        --env PIP_TRUSTED_HOST=artemis
-        --env PIP_EXTRA_INDEX_URL=https://artemis/api/v4/projects/40/packages/pypi/simple
+        --env UV_INSTALL_DIR=/usr/local/ 
+        --env PATH="/opt/venv/bin:$PATH" 
+        --env UV_EXTRA_INDEX_URL=https://artemis/api/v4/projects/40/packages/pypi/simple 
+        --env UV_INSECURE_HOST=artemis 
+        --env CC=gcc 
+        --env CXX=g++ 
         --rm
         --volume $(pwd):/project
         --volume ${CA_CERTS}:/project/ca-certificates.crt
@@ -39,10 +44,15 @@ stages:
 
 .pkginstall: &pkginstall
     - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
-    - $DOCKER_EXEC pip install pip pytest pytest-cov pytest-env build setuptools_scm numpy -U
-    - $DOCKER_EXEC pip install --no-cache-dir --ignore-installed --no-deps gdal[numpy]==$GDAL_VERSION --no-binary=gdal
-    - $DOCKER_EXEC python3 -m pip install .[rsc]
-    - $DOCKER_EXEC python3 -m build
+    # install uv
+    - curl --proto '=https' --tlsv1.2 -LsSf https://github.com/astral-sh/uv/releases/download/0.4.25/uv-installer.sh -o uv-installer.sh
+    - $DOCKER_EXEC sh /project/uv-installer.sh 
+    - $DOCKER_EXEC uv venv -p $PY_VERSION /opt/venv
+    - $DOCKER_EXEC uv pip install numpy setuptools pytest pytest-cov pytest-env
+    - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
+    - $DOCKER_EXEC uv pip install gdal==$GDAL_VERSION --no-build-isolation-package=gdal
+    - $DOCKER_EXEC uv pip install .[rsc]
+    - $DOCKER_EXEC uv build
     - |
      cat <<EOF > pytest.ini
      [pytest]
@@ -51,65 +61,41 @@ stages:
      EOF
 
 
-
-test_current:
+test:
   stage: test
+  parallel:
+    matrix:
+      - PY_VERSION:
+        - '3.10'
+        - '3.11'
+        - '3.12'
+  rules:
+    - if: $PY_VERSION == "3.12"
+      allow_failure: true
+    - when: always
   script:
     - *toolsource
-    - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-current
     - *dockercmd
     - *pkginstall
-    - $DOCKER_EXEC pytest --cov --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
-    - mv dist dist_current
+    - $DOCKER_EXEC pytest --cov=/project --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
+    - mv dist dist_${PY_VERSION}
+    - ls dist_${PY_VERSION}
+    - mkdir -p other_dist_wheels
+    - |-
+      if [[ $PY_VERSION != '3.11' ]]; then
+        cp --no-clobber dist_${PY_VERSION}/fractionalcover3*whl other_dist_wheels
+      fi
   artifacts:
     untracked: false
     expire_in: 30 days
     paths:
       - cov_html
-      - dist_current/fractiona*whl
-      - dist_current/fractional*.tar.gz
+      - dist_3.11/fractionalcover3*whl
+      - dist_3.11/fractionalcover3*.tar.gz
+      - other_dist_wheels/fractionalcover3*whl
     reports:
       junit: report.xml
 
-test_edge:
-  stage: test
-  script:
-    - *toolsource
-    - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-edge
-    - *dockercmd
-    - *pkginstall
-    - $DOCKER_EXEC pytest --cov --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
-    - mv dist dist_edge
-  allow_failure: true
-  artifacts:
-    untracked: false
-    expire_in: 30 days
-    paths:
-      - cov_html
-      - dist_edge/fractiona*whl
-      - dist_edge/fractional*.tar.gz
-    reports:
-      junit: report.xml
-
-
-test_legacy:
-  stage: test
-  script:
-    - *toolsource
-    - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-3.10
-    - *dockercmd
-    - *pkginstall
-    - $DOCKER_EXEC pytest --cov --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
-    - mv dist dist_legacy
-  artifacts:
-    untracked: false
-    expire_in: 30 days
-    paths:
-      - cov_html
-      - dist_legacy/fractiona*whl
-      - dist_legacy/fractional*.tar.gz
-    reports:
-      junit: report.xml
 
 
 pages:
