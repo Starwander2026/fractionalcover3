@@ -6,6 +6,10 @@ variables:
   DOCKER_IMAGE: ${PROD_CONTAINER_REGISTRY}/base_ubuntu:latest-gdallatest
   DOCKER_NAME: fcover
   DOCKER_EXEC: docker exec $DOCKER_NAME
+  PYTHON_VERSION_LEGACY: '3.10'
+  PYTHON_VERSION_CURRENT: '3.11'
+  PYTHON_VERSION_EDGE: '3.12'
+
   project:     "fractionalcover3  1.0.0  fractionalcover3"
 
 
@@ -47,7 +51,20 @@ stages:
     # install uv
     - curl --proto '=https' --tlsv1.2 -LsSf https://github.com/astral-sh/uv/releases/download/0.4.25/uv-installer.sh -o uv-installer.sh
     - $DOCKER_EXEC sh /project/uv-installer.sh 
-    - $DOCKER_EXEC uv venv -p $PY_VERSION /opt/venv
+    # we couldn't pass the version directly, we needed to pass 'edge', 'current', 'legacy'
+    # so we need to work out what that actually corresponds to
+    - |
+      if [ "$PY_VERSION" == "edge" ]; then
+          python_version=$PYTHON_VERSION_EDGE
+      elif [ "$PY_VERSION" == "current" ]; then
+          python_version=$PYTHON_VERSION_CURRENT
+      elif [ "$PY_VERSION" == "legacy" ]; then
+          python_version=$PYTHON_VERSION_LEGACY
+      else
+          echo "Unsupported PY_VERSION value. The value should be 'edge', 'current', or 'legacy'."
+          exit 1
+      fi
+    - $DOCKER_EXEC uv venv -p $python_version /opt/venv
     - $DOCKER_EXEC uv pip install numpy setuptools pytest pytest-cov pytest-env
     - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
     - $DOCKER_EXEC uv pip install gdal==$GDAL_VERSION --no-build-isolation-package=gdal
@@ -66,11 +83,11 @@ test:
   parallel:
     matrix:
       - PY_VERSION:
-        - '3.10'
-        - '3.11'
-        - '3.12'
+        - 'legacy'
+        - 'current'
+        - 'edge'
   rules:
-    - if: $PY_VERSION == "3.12"
+    - if: $PY_VERSION == "edge"
       allow_failure: true
     - when: always
   script:
@@ -82,7 +99,7 @@ test:
     - ls dist_${PY_VERSION}
     - mkdir -p other_dist_wheels
     - |-
-      if [[ $PY_VERSION != '3.11' ]]; then
+      if [[ $PY_VERSION != 'current' ]]; then
         cp --no-clobber dist_${PY_VERSION}/fractionalcover3*whl other_dist_wheels
       fi
   artifacts:
@@ -90,8 +107,8 @@ test:
     expire_in: 30 days
     paths:
       - cov_html
-      - dist_3.11/fractionalcover3*whl
-      - dist_3.11/fractionalcover3*.tar.gz
+      - dist_current/fractionalcover3*whl
+      - dist_current/fractionalcover3*.tar.gz
       - other_dist_wheels/fractionalcover3*whl
     reports:
       junit: report.xml
@@ -122,13 +139,13 @@ deploy:
       - *toolsource
       - DOCKER_IMAGE=python:3-slim
       - *dockercmd
-      - ls dist_legacy
-      - ls dist_current
+      - ls dist_${VERSION_LEGACY}
+      - ls dist_${VERSION_CURRENT}
       - $DOCKER_EXEC python3 -m pip install twine
       - mkdir to_upload
-      - cp dist_current/fractional*whl to_upload
-      - cp dist_current/fractional*tar.gz to_upload
-      - cp --no-clobber dist_legacy/fractional*whl to_upload
+      - cp dist_${VERSION_CURRENT}/fractional*whl to_upload
+      - cp dist_${VERSION_CURRENT}/fractional*tar.gz to_upload
+      - cp --no-clobber dist_${VERSION_LEGACY}/fractional*whl to_upload
       - ls to_upload
       - $DOCKER_EXEC python3 -m twine upload
           --verbose

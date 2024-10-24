@@ -1,9 +1,10 @@
 # Changelog
 
 ## Unreleased
-## [1.0.17] - [2024-10-23]
+## [1.0.17] - [2024-10-24]
 ### Changed
   - Use [`uv`](https://docs.astral.sh/uv/) to handle python in CI/CD (!48)
+  - numpy now pinned to < 2 (needed by tflite).
 ### Fixed
   - Update of package build omitted necessary `pyproject.toml` file (!48)
 
