@@ -139,13 +139,11 @@ deploy:
       - *toolsource
       - DOCKER_IMAGE=python:3-slim
       - *dockercmd
-      - ls dist_${VERSION_LEGACY}
-      - ls dist_${VERSION_CURRENT}
       - $DOCKER_EXEC python3 -m pip install twine
       - mkdir to_upload
-      - cp dist_${VERSION_CURRENT}/fractional*whl to_upload
-      - cp dist_${VERSION_CURRENT}/fractional*tar.gz to_upload
-      - cp --no-clobber dist_${VERSION_LEGACY}/fractional*whl to_upload
+      - cp dist_current/fractional*whl to_upload
+      - cp dist_current/fractional*tar.gz to_upload
+      - cp --no-clobber other_dist_wheels/fractional*whl to_upload
       - ls to_upload
       - $DOCKER_EXEC python3 -m twine upload
           --verbose
