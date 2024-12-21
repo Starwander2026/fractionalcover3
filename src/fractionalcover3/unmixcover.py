@@ -15,32 +15,28 @@ class UnmixError(Error):
 
 def unmix_fractional_cover(surface_reflectance, fc_model, inNull=0, outNull=0):
     """
+
     Unmixes an array of surface reflectance.
 
-    Args:
-        surface_reflectance (3d array): The surface reflectance data.
-          Shape is nbands x nrows x ncolumns. There should be 6 bands,
-          and values should be scaled to be between 0 and 1.
+    :param surface_reflectance: The surface reflectance data organized in a 3D array
+        with shape (nbands, nrows, ncolumns). There should be 6 bands with values
+        scaled between 0 and 1.
+    :type surface_reflectance: numpy.ndarray
+    :param fc_model: The TensorFlow Lite model interpreter, which should be initialized
+        as shown in the included code block.
+    :type fc_model: tflite_runtime.interpreter.Interpreter
+    :param inNull: The null value for the input image. Values in the input array
+        equal to this will be replaced by `outNull`.
+    :type inNull: float, optional
+    :param outNull: The null value to replace in the output array.
+    :type outNull: float, optional
 
-        fc_model (tflite_runtime.interpreter.Interpreter): The tensor flow model.
-          Should be initiated like:
-            `fc_model = tflite.Interpreter(model_path="path/to/model")`
-
-        inNull, outNull (float): Null values (inNull) in the input image will
-          be replaced by outNull.
-
-    Returns:
-        3D Array of fractional cover, where
-            
-        .. highlight:: python
-        .. code-block:: python
-        
-          layer 1 = Bare
-          layer 2 = Green
-          layer 3 = Non-green
-
+    :return: A 3D array where the first layer corresponds to bare ground,
+        the second layer corresponds to green vegetation, and the third layer
+        corresponds to non-green vegetation.
 
     """
+
     # Drop the Blue band. Blue is yukky
     inshape = surface_reflectance[1:].shape
     # reshape and transpose so it is (nrow x ncol) x 5

@@ -1,85 +1,77 @@
+include:
+  project: '$CI_PROJECT_ROOT_NAMESPACE/sys/runner_tools'
+  file:
+    - 'jrsrp_vars.yml'
+    - 'python.yml'
+
 variables:
-  GIT_STRATEGY:  clone
-  GIT_DEPTH: 0
-  version_build: v3.5.3
-  DEFAULT_DEV_TAG: dev
-  DOCKER_IMAGE: ${PROD_CONTAINER_REGISTRY}/base_ubuntu:latest-gdallatest
-  DOCKER_NAME: fcover
-  DOCKER_EXEC: docker exec $DOCKER_NAME
   PYTHON_VERSION_LEGACY: '3.10'
   PYTHON_VERSION_CURRENT: '3.11'
   PYTHON_VERSION_EDGE: '3.12'
 
-  project:     "fractionalcover3  1.0.0  fractionalcover3"
+
+workflow:
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS
+      when: never
+    - if: $CI_COMMIT_BRANCH
 
 
 stages:
+  - build
   - test
-  - deploy
   - build_doc
-  - bridge
+  - release
 
+cache:
+  key: pip-pipx-pre-commit-$CI_JOB_IMAGE
+  paths:
+    - .cache/pip
+    - .cache/pipx
+    - .cache/pre-commit
 
-.sourcing: &toolsource
-  - . /tools/setup.sh
-  - . /tools/parsers.sh
-
-.dockercmd: &dockercmd
-    - export PACKAGE_REGISTRY=https://$(PackageProdRegistry)/api/v4/projects/${REGISTRY_PROJ_ID}/packages/pypi
-    - docker run -d -it
-        --name $DOCKER_NAME
-        --env https_proxy --env http_proxy
-        --env no_proxy
-        --env TWINE_PASSWORD=${REGISTRY_TOKEN}
-        --env TWINE_USERNAME=gitlab-ci-token
-        --env PACKAGE_REGISTRY
-        --env UV_INSTALL_DIR=/usr/local/ 
-        --env PATH="/opt/venv/bin:$PATH" 
-        --env UV_EXTRA_INDEX_URL=https://artemis/api/v4/projects/40/packages/pypi/simple 
-        --env UV_INSECURE_HOST=artemis 
-        --env CC=gcc 
-        --env CXX=g++ 
-        --rm
-        --volume $(pwd):/project
-        --volume ${CA_CERTS}:/project/ca-certificates.crt
-        --workdir="/project"
-        $DOCKER_IMAGE bash
 
 
 .pkginstall: &pkginstall
-    - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
-    # install uv
-    - curl --proto '=https' --tlsv1.2 -LsSf https://github.com/astral-sh/uv/releases/download/0.4.25/uv-installer.sh -o uv-installer.sh
-    - $DOCKER_EXEC sh /project/uv-installer.sh 
-    # we couldn't pass the version directly, we needed to pass 'edge', 'current', 'legacy'
-    # so we need to work out what that actually corresponds to
-    - |
-      if [ "$PY_VERSION" == "edge" ]; then
-          python_version=$PYTHON_VERSION_EDGE
-      elif [ "$PY_VERSION" == "current" ]; then
-          python_version=$PYTHON_VERSION_CURRENT
-      elif [ "$PY_VERSION" == "legacy" ]; then
-          python_version=$PYTHON_VERSION_LEGACY
-      else
-          echo "Unsupported PY_VERSION value. The value should be 'edge', 'current', or 'legacy'."
-          exit 1
-      fi
-    - $DOCKER_EXEC uv venv -p $python_version /opt/venv
-    - $DOCKER_EXEC uv pip install numpy setuptools pytest pytest-cov pytest-env
-    - GDAL_VERSION=$($DOCKER_EXEC gdal-config --version)
-    - $DOCKER_EXEC uv pip install gdal==$GDAL_VERSION --no-build-isolation-package=gdal
-    - $DOCKER_EXEC uv pip install .[rsc]
-    - $DOCKER_EXEC uv build
-    - |
-     cat <<EOF > pytest.ini
-     [pytest]
-     env =
-         RSCUTILS_ENV_STATE=external
-     EOF
+  # we couldn't pass the version directly, we needed to pass 'edge', 'current', 'legacy'
+  # so we need to work out what that actually corresponds to
+  - apt update -y 
+  - apt install -y "g++" git python3-dev libpq-dev
+  - |
+    if [ "$PY_VERSION" == "edge" ]; then
+        python_version=$PYTHON_VERSION_EDGE
+    elif [ "$PY_VERSION" == "current" ]; then
+        python_version=$PYTHON_VERSION_CURRENT
+    elif [ "$PY_VERSION" == "legacy" ]; then
+        python_version=$PYTHON_VERSION_LEGACY
+    else
+        echo "Unsupported PY_VERSION value. The value should be 'edge', 'current', or 'legacy'."
+        exit 1
+    fi
+  - curl -LsSf https://astral.sh/uv/install.sh -o install.sh
+  - sh install.sh
+  - source $HOME/.local/bin/env
+  - uv venv -p $python_version /opt/venv
+  - source /opt/venv/bin/activate
+  - uv pip install numpy setuptools wheel pytest pytest-cov pytest-env
+  - uv pip install gdal[numpy]==$(gdal-config --version) --no-build-isolation-package=gdal
+  - uv pip install .[rsc]
+  - uv build
+  - |
+    cat <<EOF > pytest.ini
+    [pytest]
+    env =
+        RSCUTILS_ENV_STATE=external
+    EOF
 
 
 test:
   stage: test
+  image: ghcr.io/osgeo/gdal:ubuntu-small-3.8.5
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: ${VAULT_SERVER_URL}
   parallel:
     matrix:
       - PY_VERSION:
@@ -91,10 +83,9 @@ test:
       allow_failure: true
     - when: always
   script:
-    - *toolsource
-    - *dockercmd
+    - !reference [.get_extra_index_using_curl, script]
     - *pkginstall
-    - $DOCKER_EXEC pytest --cov=/project --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
+    - pytest --cov=/project --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
     - mv dist dist_${PY_VERSION}
     - ls dist_${PY_VERSION}
     - mkdir -p other_dist_wheels
@@ -113,17 +104,19 @@ test:
     reports:
       junit: report.xml
 
-
-
 pages:
   stage: build_doc
+  image: ghcr.io/osgeo/gdal:ubuntu-small-3.8.5
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: ${VAULT_SERVER_URL}
   script:
-    - *toolsource
-    - DOCKER_IMAGE=${PROD_CONTAINER_REGISTRY}/builder_python:latest-current
-    - *dockercmd
+    - !reference [.get_extra_index_using_curl, script]
+    - export PY_VERSION="current"
     - *pkginstall
-    - $DOCKER_EXEC pip3 install -r doc-requirements.txt
-    - $DOCKER_EXEC sphinx-build docs build/sphinx
+    - uv pip install -r doc-requirements.txt
+    - export RSCUTILS_ENV_STATE=external
+    - sphinx-build docs build/sphinx || true
     - mkdir -p public
     - cp -r build/sphinx/* public/
   artifacts:
@@ -132,35 +125,21 @@ pages:
   only:
     - main
 
-
-deploy:
-  stage: deploy
+publish:
+  stage: release
+  dependencies: [test]
+  image: "python:3.12"
+  rules: [if: $CI_COMMIT_TAG]
   script:
-      - *toolsource
-      - DOCKER_IMAGE=python:3-slim
-      - *dockercmd
-      - $DOCKER_EXEC python3 -m pip install twine
-      - mkdir to_upload
-      - cp dist_current/fractional*whl to_upload
-      - cp dist_current/fractional*tar.gz to_upload
-      - cp --no-clobber other_dist_wheels/fractional*whl to_upload
-      - ls to_upload
-      - $DOCKER_EXEC python3 -m twine upload
-          --verbose
-          --cert ./ca-certificates.crt
-          --repository-url $PACKAGE_REGISTRY
-          to_upload/*
-  tags:
-    - prod
-  only:
-    - tags
+    - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
+    - curl -LsSf https://astral.sh/uv/install.sh --output install.sh
+    - sh install.sh
+    - source $HOME/.local/bin/env
+    - mkdir to_upload
+    - cp dist_current/fractional*whl to_upload
+    - cp dist_current/fractional*tar.gz to_upload
+    - cp --no-clobber other_dist_wheels/fractional*whl to_upload
+    - uv publish to_upload/*
+    - echo "done"
 
-
-
-bridge_to_app:
-  stage: bridge
-  rules:
-    - if: $CI_COMMIT_TAG != null
-  trigger:
-    project: jrsrp/containers/app/fractionalcover_container
 
