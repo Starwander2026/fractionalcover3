@@ -129,22 +129,28 @@ def fractional_cover_surface_reflectance(
 
 def unmixTMSurf(info, inputs, outputs, otherArgs):
     """
-    User Function for applier.
-    Unmixes Landsat 5 TM image.
-    Assumes the image is from a surface reflectance stage (dbf or dbg).
+    Unmixes Landsat 5 TM image from surface reflectance data.
 
-    The output array contains one layer for the fraction of
-    each endmembers plus one layer for each of:
-      - the sum of the fractions;
-      - the model residual.
+    This user function for an applier unmixes a Landsat 5 TM image assumed to be in a 
+    surface reflectance stage (dbf or dbg). The output array consists of one layer for 
+    the fraction of each endmember, in addition to layers for the sum of the fractions 
+    and the model residual. Output scaling is managed according to the provided 
+    DNscaleStack object in otherArgs.
 
-    Scaling is applied as per the otherArgs.outDNscaleStack object.
+    :param info: Information about the applier environment.
+    :param inputs: Input data stack for the function.
+    :param outputs: Array to be populated with the unmixing results.
+    :param otherArgs: Arguments and parameters required for processing.
+    :type info: dict
+    :type inputs: list
+    :type outputs: list
+    :type otherArgs: dict
 
-    otherArgs contains the following members:
-      - inDNscaleStack - the DNscaleStack object for the input image.
-      - outDNscaleStack - DNscaleStack object for scaling output image.
-      - fc_model [optional] - name for the tensorflow model file path.
+    :key inDNscaleStack: DNscaleStack object for input image scaling.
+    :key outDNscaleStack: DNscaleStack object for output image scaling.
+    :key fc_model: (Optional) File path to the TensorFlow model.
 
+    :return: None
     """
     # convert to reflectance and synthesise
     ref = otherArgs.inDNscaleStack.DNtoUnits(inputs.inimage)

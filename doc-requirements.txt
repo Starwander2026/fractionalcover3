@@ -6,3 +6,4 @@ pandas
 sphinx-rtd-theme
 myst-parser
 scipy
+linkify-it-py
