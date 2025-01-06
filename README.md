@@ -42,7 +42,7 @@ to them using the `rsc` option. For example:
 # install numpy, then gdal first
 python -m pip install numpy
 python -m pip install gdal==$(gdal-config --version)
-python -m pip install fractionalcover3[rsc]
+python -m pip install fractionalcover3[rsc]  --pre rsc
 ```
 
 Not all of the dependencies are on PyPI, so you may need to manually install 

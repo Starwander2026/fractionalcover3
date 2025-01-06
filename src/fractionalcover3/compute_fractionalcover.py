@@ -6,7 +6,7 @@ import click
 import coloredlogs
 import numpy as np
 try:
-    import qvf
+    from rss_da import qvf
     from rsc.utils import DNscaling, history, spectra
 except ImportError:
     _has_rsc = False
@@ -17,11 +17,12 @@ import sys
 import tflite_runtime.interpreter as tflite
 from fractionalcover3 import unmixcover
 from fractionalcover3.data import get_model
-from osgeo import gdal
-from rios import applier, imageio
+from osgeo import gdal, gdal_array
+from rios import applier
 
 from fractionalcover3 import __version__
 
+gdal.UseExceptions()
 
 logger = logging.getLogger(__name__)
 coloredlogs.install(level=logging.WARNING)
@@ -197,7 +198,7 @@ def unmixTMSurf(info, inputs, outputs, otherArgs):
     # Apply scaling and convert array to the correct type.
 
     outArray = otherArgs.outDNscaleStack.unitsToDN(fractions)
-    outDType = imageio.GDALTypeToNumpyType(gdal.GDT_Byte)
+    outDType = gdal_array.GDALTypeCodeToNumericTypeCode(gdal.GDT_Byte)
     outArray = outArray.astype(outDType)
 
     # Set the output

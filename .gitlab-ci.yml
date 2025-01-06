@@ -57,13 +57,13 @@ cache:
   - source /opt/venv/bin/activate
   - uv pip install numpy setuptools wheel pytest pytest-cov pytest-env
   - uv pip install gdal[numpy]==$(gdal-config --version) --no-build-isolation-package=gdal
-  - uv pip install .[rsc]
+  - uv pip install .[rsc] --pre rsc
   - uv build
   - |
     cat <<EOF > pytest.ini
     [pytest]
     env =
-        RSCUTILS_ENV_STATE=external
+        RSS_ENV_STATE=external
     EOF
 
 

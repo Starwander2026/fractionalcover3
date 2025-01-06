@@ -1,6 +1,5 @@
 import importlib.resources as resources
 import tflite_runtime.interpreter as tflite
-from pathlib import Path
 
 def landsat7_refimage():
     """
