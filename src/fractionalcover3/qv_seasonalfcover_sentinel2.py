@@ -8,24 +8,22 @@ Requires watermasking.
 
 """
 import logging
-import os
-import subprocess
-
 import click
 import coloredlogs
 import numpy as np
-import rsc.qv as qv
-import rsc.qvf as qvf
-import sys
+from rss_da import qv
+from rss_da import qvf
+import tflite_runtime.interpreter as tflite
 from fractionalcover3 import __version__
 from fractionalcover3 import unmixcover
 from fractionalcover3 import compute_seasonalfcover as csf
 from fractionalcover3.data import get_model
-from osgeo import gdal
-from rios import applier, imageio
+from osgeo import gdal, gdal_array
+from rios import applier
 from rsc.utils import DNscaling, history, masks
 from rsc.utils import spectra
-import numpy as np
+gdal.UseExceptions()
+
 
 logger = logging.getLogger(__name__)
 coloredlogs.install(level=logging.WARNING)
@@ -238,7 +236,7 @@ def unmixSen2sfcRef(info, inputs, outputs, otherargs):
 
     # Apply scaling and convert array to the correct type.
     outArray = otherargs.outDNscaleStack.unitsToDN(fractions)
-    outDType = imageio.GDALTypeToNumpyType(gdal.GDT_Byte)
+    outDType = gdal_array.GDALTypeCodeToNumericTypeCode(gdal.GDT_Byte)
     outArray = outArray.astype(outDType)
 
     # Set the output

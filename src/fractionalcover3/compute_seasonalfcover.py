@@ -28,13 +28,15 @@ import subprocess
 import click
 import coloredlogs
 import numpy as np
-import rsc.qv as qv
-import rsc.qvf as qvf
+from rss_da import qv
+from rss_da import qvf
 import sys
 from fractionalcover3 import __version__
 from osgeo import gdal
 from rios import applier
 from rsc.utils import DNscaling, history, masks
+
+gdal.UseExceptions()
 
 logger = logging.getLogger(__name__)
 coloredlogs.install(level=logging.WARNING)
