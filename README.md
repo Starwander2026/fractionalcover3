@@ -72,7 +72,7 @@ the simplest and 4 the most complex.
 The simplest example might look like:
 
 ```python
-from fractionalcover3 import unmix_fractional_cover
+from fractionalcover3.unmixcover import unmix_fractional_cover
 from fractionalcover3 import data
 import numpy as np
 inref = np.array([562, 825, 1088, 2056, 2951, 2187]) * 0.0001
@@ -82,7 +82,20 @@ inref.shape = (6, 1, 1)
 fractions = unmix_fractional_cover(inref,
                                        fc_model=data.get_model()
                                   )
+for i,fraction in enumerate(['bare','green','dry']):
+  print(fraction, fractions[i,0,0])
+print('total', fractions.sum())
 ```
+
+Output should be:
+
+```python
+bare 0.12142971
+green 0.23126282
+dry 0.6459608
+total 0.99865335
+```
+
 
 
 ## How to Cite this Package
