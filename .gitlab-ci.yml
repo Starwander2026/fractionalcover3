@@ -18,17 +18,12 @@ stages:
   - release
 
 .pkginstall: &pkginstall
-  - apt update -y 
-  - apt install -y "g++" git python3-dev libpq-dev
-  - curl -LsSf https://astral.sh/uv/install.sh -o install.sh
-  - sh install.sh
-  - source $HOME/.local/bin/env
   - PYTHON_VERSION="${!PY_VERSION}" # indirect variable reference 
   - uv venv -p $PYTHON_VERSION /opt/venv
   - source /opt/venv/bin/activate
-  - uv pip install numpy setuptools wheel pytest pytest-cov pytest-env
-  - uv pip install gdal[numpy]==$(gdal-config --version) --no-build-isolation-package=gdal
-  - uv pip install .[rsc] --pre rsc
+  - uv pip install pytest pytest-cov pytest-env
+  - uv pip install gdal[numpy]==$(gdal-config --version) 
+  - uv pip install .[rsc] 
   - uv build
   - |
     cat <<EOF > pytest.ini
@@ -40,7 +35,7 @@ stages:
 
 test:
   stage: test
-  image: ghcr.io/osgeo/gdal:ubuntu-small-3.8.5
+  image: registry.gitlab.com:443/jrsrp_artifacts/production/base_ubuntu:latest-gdallatest
   id_tokens:
     VAULT_ID_TOKEN:
       aud: ${VAULT_SERVER_URL}
@@ -53,7 +48,7 @@ test:
   script:
     - !reference [.get_extra_index_using_curl, script]
     - *pkginstall
-    - pytest --cov=/project --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
+    - pytest --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
     - ls dist
   rules:
     - if: '$PY_VERSION == "PYTHON_VERSION_EDGE"'
