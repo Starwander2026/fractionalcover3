@@ -2,22 +2,9 @@
 # -*- coding: utf-8 -*-
 """
 Use the existing Landsat fractional cover model to calculate
-fractional cover for Sentinel-2 imagery.
+fractional cover for Sentinel-2 ARD images
 
 """
-import logging
-
-import click
-import coloredlogs
-import numpy as np
-from scipy.ndimage import median_filter
-try:
-    from rss_da import qvf
-    from rsc.utils import DNscaling, history, spectra
-except ImportError:
-    _has_rsc = False
-else:
-    _has_rsc = True
 
 import sys
 import tflite_runtime.interpreter as tflite
@@ -32,6 +19,120 @@ gdal.UseExceptions()
 logger = logging.getLogger(__name__)
 coloredlogs.install(level=logging.WARNING)
 CONTEXT_SETTINGS = dict(help_option_names=["-h", "--help"])
+
+
+
+
+def get_calibration_coefficients(inputSensor):
+    coefficients = {
+        'A': {
+            'c0' : [0.0036823, 0.0027763, 0.0038619, 0.0139450, -0.0074043, -0.0142448],
+            'c1' : [0.8825943, 0.9714844, 0.9382358, 0.9314584, 0.9463955, 0.9661485]
+        },
+        'B': {
+            'c0': [0.0002009, 0.0020268, 0.0037332, 0.0128549, -0.0066788, -0.0127553],
+            'c1': [0.8831448, 0.9739604, 0.9367057, 0.9289600, 0.9409419, 0.9206631]
+        },
+        'C': {
+            'c0': [0.0036401, 0.0028089, 0.0051121, 0.0121410, -0.0060115, -0.0101665],
+            'c1': [0.8642742, 0.9527244, 0.9231661, 0.9240945, 0.9294761, 0.9378700]
+        }
+    }
+    
+    if inputSensor not in coefficients:
+        raise ValueError("Invalid inputSensor. Must be 'A', 'B', or 'C'.")
+    
+    return coefficients[inputSensor]['c0'], coefficients[inputSensor]['c1']
+
+def fudgeSen2L2AtoLandsat_sfcRef(refimage, outputSensor, nullVal, inputSensor='A'):
+    """
+    Convert Sentinel-2 surface reflectance values to look like Landsat
+    surface reflectance. Can fudge to either Landsat-7 ETM+ or Landsat-8 OLI,
+    depending on the value of outputSensor (either 7 or 8). There is no
+    coincident data between Sentinel-2 and Landsat-5, for obvious reasons.
+
+    The inputSensor defaults to 'A', for S2A, but after S2B is launched, we will
+    check how comparable they are, and might need to fit further fudges, or something.
+
+    This is an empirical fudge, derived from matching pairs of coincident cloud-free
+    imagery from the two sensor, across large parts of Australia (Qld,NSW,Vic,NT), up to
+    2017-01-31.
+
+    The input should be Sentinel-2 surface reflectance, in the range [0,1], i.e. it has been
+    unscaled back to physical units. It is assumed that the two pixel sizes have already
+    been combined, and only the corresponding bands selected. The input array can have
+    somewhat arbitrary shape, but the first dimension must be the band, and must be of
+    length 6, i.e. the shape of the array is (6, ....).
+
+    The shape is preserved on output. The output values are also reflectance values, but
+    fudged to be more like Landsat values.
+
+    Null values in the input are copied across to the output.
+
+        # A tibble: 18 × 4
+    sat2       band   intercept slope
+    <chr>      <chr>      <dbl> <dbl>
+    1 Sentinel A blue    0.00368  0.883
+    2 Sentinel A green   0.00278  0.971
+    3 Sentinel A red     0.00386  0.938
+    4 Sentinel A nir08   0.0139   0.931
+    5 Sentinel A swir16 -0.00740  0.946
+    6 Sentinel A swir22 -0.0142   0.966
+    7 Sentinel B blue    0.000201 0.883
+    8 Sentinel B green   0.00203  0.974
+    9 Sentinel B red     0.00373  0.937
+    10 Sentinel B nir08   0.0129   0.929
+    11 Sentinel B swir16 -0.00668  0.941
+    12 Sentinel B swir22 -0.0128   0.921
+    13 Sentinel C blue    0.00364  0.864
+    14 Sentinel C green   0.00281  0.953
+    15 Sentinel C red     0.00511  0.923
+    16 Sentinel C nir08   0.0121   0.924
+    17 Sentinel C swir16 -0.00601  0.929
+    18 Sentinel C swir22 -0.0102   0.938
+
+    # Sentinel A
+    c0 = [0.0036823, 0.0027763, 0.0038619, 0.0139450, -0.0074043, -0.0142448]
+    c1 = [0.8825943, 0.9714844, 0.9382358, 0.9314584, 0.9463955, 0.9661485]
+
+    # Sentinel B
+    c0 = [0.0002009, 0.0020268, 0.0037332, 0.0128549, -0.0066788, -0.0127553]
+    c1 = [0.8831448, 0.9739604, 0.9367057, 0.9289600, 0.9409419, 0.9206631]
+
+    # Sentinel C
+    c0 = [0.0036401, 0.0028089, 0.0051121, 0.0121410, -0.0060115, -0.0101665]
+    c1 = [0.8642742, 0.9527244, 0.9231661, 0.9240945, 0.9294761, 0.9378700]
+    
+
+    """
+    nBands = 6
+
+    if refimage.shape[0] != nBands:
+        raise ValueError("Input array must have {} bands, this has {}".format(nBands, refimage.shape[0]))
+
+    # Univariate model coefficients
+    if outputSensor == 7:
+        c0, c1 = get_calibration_coefficients(inputSensor)
+    elif outputSensor == 8 and inputSensor == 'A':
+        c0 = [-0.0012, 0.0013, 0.0027, 0.0147, 0.0025, -0.0011]
+        c1 = [0.963, 1.0473, 0.9895, 1.0129, 0.9626, 0.9392]
+    else:
+        msg = "Input sensor '{}' and output sensor '{}' is not a known combination".format(
+            inputSensor, outputSensor)
+        raise ValueError(msg)
+
+    outRef = []
+    for i in range(nBands):
+        fudged = c0[i] + c1[i] * refimage[i]
+        fudged = fudged.clip(0, 1)
+        outRef.append(fudged)
+
+    outImage = np.array(outRef)
+
+    nullMask = (refimage == nullVal)
+    outImage[nullMask] = nullVal
+    return outImage
+
 
 
 @click.command(context_settings=CONTEXT_SETTINGS)
@@ -89,13 +190,12 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
         sys.exit(1)
 
     # check valid inputs
-    if qvf.stage(sfcref10) != "aba":
+    if qvf.stage(sfcref10) != "bba":
         logger.error(f"Input stage must be aba ({qvf.stage(sfcref10)} supplied)")
-    sfcref20 = qvf.changestage(sfcref10, "abb")
+    sfcref20 = qvf.changestage(sfcref10, "bbb")
     if not outfile:
         outfile = qvf.changestage(sfcref10, "aj0")
     logger.info(f"outfile={outfile}")
-    sfcref20 = qvf.changestage(sfcref10, "abb")
 
     # select the fc model
     if not fc_model:
@@ -125,13 +225,20 @@ def unmix_sentinel(sfcref10, outfile, sharpenswir, fc_model, verbosity,
     infiles.sfcref20 = sfcref20
     outfiles.outimg = outfile
 
-    otherargs.sfcRef10scaleStack = DNscaling.getDNscaleStackFromFile(sfcref10)
-    otherargs.sfcRef20scaleStack = DNscaling.getDNscaleStackFromFile(sfcref20)
+    # these images won't have scaling. Should they?
+    # standard scale stack
+    l2ascale = DNscaling.DNscale(gain=0.0001, offset=-0.1,nullValDN=0, nullValUnits=100)
+    otherargs.sfcRef10scaleStack = DNscaling.DNscaleStack([l2ascale] * 4)
+    otherargs.sfcRef20scaleStack = DNscaling.DNscaleStack([l2ascale] * 6)
     otherargs.outNull = 255
-    # Currently the input sensor is assumed to be S2A, because we do not have
-    # any fudge for later S2. However, if we do fit such fudges, we need to
-    # change this.
-    otherargs.sen2sat = "A"
+
+    # lets assume we get this from the filename
+    match qvf.satellite(sfcref10):
+        case 'ce': otherargs.sen2sat = 'A'
+        case 'cf': otherargs.sen2sat = 'B'
+        case 'cg': otherargs.sen2sat = 'C'
+        case _: otherargs.sen2sat = 'Unknown'
+
     otherargs.fc_model = fc_tfmodel
     fracScale = DNscaling.DNscale(
         gain=0.01,
@@ -217,7 +324,7 @@ def unmixSen2sfcRef(info, inputs, outputs, otherargs):
 
     # Fudge the Sentinel-2 reflectances to match Landsat-7, which is what
     # Peter actually used to fit the fractional cover model.
-    ref = spectra.fudgeSen2toLandsat_sfcRef(
+    ref = fudgeSen2L2AtoLandsat_sfcRef(
         ref, 7, inNullVal, inputSensor=otherargs.sen2sat
     )
 
