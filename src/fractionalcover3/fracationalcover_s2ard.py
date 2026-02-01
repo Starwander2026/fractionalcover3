@@ -6,14 +6,16 @@ import zlib
 from contextlib import ExitStack
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Literal, Optional, cast
 
 import numpy as np
 import rasterio
 import tflite_runtime.interpreter as tflite
 import typer
 from rasterio.enums import Resampling
-
+from rasterio.io import MemoryFile
+from rio_cogeo.cogeo import cog_translate
+from rio_cogeo.profiles import cog_profiles
 from fractionalcover3 import __version__, unmixcover
 from fractionalcover3.data import get_model
 
@@ -57,7 +59,7 @@ class Sentinel2Landsat7Harmonisation:
     @classmethod
     def from_default(cls) -> "Sentinel2Landsat7Harmonisation":
         """Create harmonisation with default coefficients."""
-        coefficients = {
+        coefficients: dict[Satellite, CalibrationCoefficients] = {
             "A": CalibrationCoefficients(
                 c0=(0.0036823, 0.0027763, 0.0038619, 0.0139450, -0.0074043, -0.0142448),
                 c1=(0.8825943, 0.9714844, 0.9382358, 0.9314584, 0.9463955, 0.9661485),
@@ -72,7 +74,7 @@ class Sentinel2Landsat7Harmonisation:
             ),
         }
         return cls(coefficients)
-
+    
     def harmonise(
         self, reflectance: np.ndarray, satellite: Satellite, band: Band
     ) -> np.ndarray:
@@ -98,7 +100,7 @@ def get_satellite(fname: str) -> Satellite:
 
     satellite_map = {"e": "A", "f": "B", "g": "C"}
     second_char = match.group(1)
-    return satellite_map[second_char]
+    return cast(Satellite, satellite_map[second_char])
 
 
 def read_and_harmonise_band(
@@ -128,7 +130,7 @@ def prepare_metadata(
     obj = history.insertHistory(
         name, parent_list, optional_dict, script, argv, strict=strict
     )
-    objectString = obj.toString()
+    objectString = str(obj.toString())
     objectString = bytes(objectString, "utf-8")
     compressedString = base64.b64encode(zlib.compress(objectString, 9))
     return compressedString
@@ -173,7 +175,7 @@ def process_in_chunks(
             chunk = data[:, row_start:row_end, col_start:col_end]
             
             chunk_result = unmixcover.unmix_fractional_cover(
-                chunk, fc_tfmodel, nodata, out_unmix_null_val
+                chunk, fc_tfmodel, int(nodata), int(out_unmix_null_val)
             )
             
             result[:, row_start:row_end, col_start:col_end] = chunk_result
@@ -192,7 +194,11 @@ def unmix_sentinel(
     band12: Path,
     outfile: Path,
     fc_model: Optional[str] = None,
-    verbosity: int = 0,
+    satellite: Optional[Satellite] = typer.Option(
+        None, 
+        "--satellite", "-s", 
+        help="Satellite identifier (A, B, or C). If omitted, inferred from filename."
+    ),
 ) -> None:
     """Generate fractional cover image from Sentinel-2 surface reflectance."""
     if not fc_model:
@@ -214,7 +220,18 @@ def unmix_sentinel(
                 raise typer.Exit(1)
 
     harmonisation = Sentinel2Landsat7Harmonisation.from_default()
-    sen2sat = get_satellite(str(band03))
+    if satellite is None:
+        try:
+            satellite = get_satellite(str(band03))
+        except ValueError:
+            typer.secho(
+                f"ERROR: Could not derive satellite from filename {band03.name}", 
+                fg=typer.colors.RED, 
+                err=True
+            )
+            typer.echo("       Check inputs and consider passing --satellite on the command line.")
+            raise typer.Exit(code=1)
+
 
     out_scale = 0.01
     out_offset = 0
@@ -225,6 +242,7 @@ def unmix_sentinel(
             [str(band03), str(band04), str(band08), str(band11), str(band12)],
             str(outfile),
         )
+
 
     with ExitStack() as stack:
         src_b03 = stack.enter_context(rasterio.open(band03))
@@ -237,19 +255,19 @@ def unmix_sentinel(
         ref_data = np.ones((6,) + out_shape)
 
         ref_data[1] = read_and_harmonise_band(
-            src_b03, "B03", sen2sat, harmonisation, out_shape
+            src_b03, "B03", satellite, harmonisation, out_shape
         )
         ref_data[2] = read_and_harmonise_band(
-            src_b04, "B04", sen2sat, harmonisation, out_shape
+            src_b04, "B04", satellite, harmonisation, out_shape
         )
         ref_data[3] = read_and_harmonise_band(
-            src_b08, "B08", sen2sat, harmonisation, out_shape
+            src_b08, "B08", satellite, harmonisation, out_shape
         )
         ref_data[4] = read_and_harmonise_band(
-            src_b11, "B11", sen2sat, harmonisation, out_shape
+            src_b11, "B11", satellite, harmonisation, out_shape
         )
         ref_data[5] = read_and_harmonise_band(
-            src_b12, "B12", sen2sat, harmonisation, out_shape
+            src_b12, "B12", satellite, harmonisation, out_shape
         )
 
         outUnmixNullVal = -10
@@ -274,15 +292,50 @@ def unmix_sentinel(
             )
 
         dest_profile = src_b03.profile.copy()
-        dest_profile.update(count=3, dtype="uint8", nodata=out_nodata)
+        dest_profile.update(count=3, 
+                            dtype="uint8", 
+                            nodata=out_nodata,
+                            tiled=True,
+                            blockxsize=512,
+                            blockysize=512,
+                            compress='zstd',
+                            predictor=2,
+                            zstd_level=9
+                        )
 
-        with rasterio.open(outfile, "w", **dest_profile) as dst:
-            dst.write(out_fractions)
-            if has_history:
-                dst.update_tags(1, SLATS_Metadata2_zipped=histobj)
-            dst.update_tags(1, PIXEL_SCALING=SCALE_STRING)
-            dst.scales = [out_scale] * 3
-            dst.offsets = [out_offset] * 3
+
+        with MemoryFile() as memfile:
+            # Use your existing dest_profile for the initial write
+            with memfile.open(**dest_profile) as dst:
+                dst.write(out_fractions)
+                
+                # Apply your metadata and tags
+                if has_history:
+                    dst.update_tags(1, SLATS_Metadata2_zipped=histobj)
+                
+                for b in range(1, dst.count + 1):
+                    dst.update_tags(b, PIXEL_SCALING=SCALE_STRING)
+                
+                dst.scales = [out_scale] * 3
+                dst.offsets = [out_offset] * 3
+                dst.set_band_description(1, 'bare')
+                dst.set_band_description(2, 'photosynthetic')
+                dst.set_band_description(3, 'non-photosynthetic')
+                cog_config = cog_profiles.get("zstd")
+                cog_config.update(dict(predictor=2, blockxsize=512, blockysize=512))
+                
+                cog_translate(
+                    dst,              
+                    outfile,          
+                    cog_config,       
+                    in_memory=True,
+                    nodata=out_nodata,       
+                    overview_resampling="average", 
+                    forward_band_tags=True,  
+                    quiet=True
+                )
+
+
 
 
 if __name__ == "__main__":
