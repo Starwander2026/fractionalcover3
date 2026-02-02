@@ -10,8 +10,8 @@ from typing import Literal, Optional, cast
 
 import numpy as np
 import rasterio
-import tflite_runtime.interpreter as tflite
 import typer
+import tensorflow as tf
 from rasterio.enums import Resampling
 from rasterio.io import MemoryFile
 from rio_cogeo.cogeo import cog_translate
@@ -80,7 +80,7 @@ class Sentinel2Landsat7Harmonisation:
     ) -> np.ndarray:
         """Harmonise Sentinel-2 reflectance to Landsat 7 ETM+ equivalent."""
         c0, c1 = self.coefficients[satellite].get_coeffs(band)
-        return c0 + c1 * reflectance
+        return (c0 + c1 * reflectance).astype('float32')
 
     harmonize = harmonise
 
@@ -102,18 +102,21 @@ def get_satellite(fname: str) -> Satellite:
     second_char = match.group(1)
     return cast(Satellite, satellite_map[second_char])
 
-
+# FIX: I think you should not use src.nodata as the destination nodata
+#      that is typically 0, but you could get 0 reflectance.
+#      suggest using 100 (won't get 100 reflectance)
 def read_and_harmonise_band(
     src: rasterio.DatasetReader,
     band_name: Band,
     satellite: Satellite,
     harmonisation: Sentinel2Landsat7Harmonization,
     out_shape: tuple[int, int],
+    out_nodata: int
 ) -> np.ndarray:
     """Read, resample, scale, and harmonise a single band."""
     data = src.read(1, out_shape=out_shape, resampling=Resampling.cubic)
     ref = src.scales[0] * data + src.offsets[0]
-    ref[data == src.nodata] = src.nodata
+    ref[data == src.nodata] = out_nodata
     harmonised = harmonisation.harmonise(ref, satellite, band_name)
     return harmonised
 
@@ -182,7 +185,21 @@ def process_in_chunks(
     
     return result
 
-
+def process_full_raster(
+    data: np.ndarray,
+    fc_tfmodel,
+    nodata: float,
+    out_unmix_null_val: float,
+    ) -> np.ndarray:
+    bands, height, width = data.shape
+    flat_data = data.reshape(bands, -1).T 
+    mask = np.all(flat_data != nodata, axis=1)
+    result_flat = np.full((flat_data.shape[0], 3), out_unmix_null_val, dtype=np.float32)
+    if np.any(mask):
+        valid_pixels = flat_data[mask].astype(np.float32)
+        predictions = fc_tfmodel.predict(valid_pixels, batch_size=65536, verbose=0)
+        result_flat[mask] = predictions
+    return result_flat.T.reshape(3, height, width)
 
 
 @app.command()
@@ -209,9 +226,10 @@ def unmix_sentinel(
             fc_tfmodel = get_model(n=nmodel)
             typer.echo(f"using package model no {nmodel}")
         except ValueError:
+            # use a custom model
             fc_model_path = fc_model
             try:
-                fc_tfmodel = tflite.Interpreter(model_path=fc_model_path)
+                fc_tfmodel = tf.keras.models.load_model(fc_model_path,compile=False)
                 typer.echo(f"using model from file {fc_model_path}")
             except ValueError:
                 typer.echo(
@@ -253,34 +271,36 @@ def unmix_sentinel(
 
         out_shape = (src_b03.height, src_b03.width)
         ref_data = np.ones((6,) + out_shape)
-
+        # a value for reflectance that is not going to get
+        # mixed up with the 0 nodata value
+        null_val_units = 100 
         ref_data[1] = read_and_harmonise_band(
-            src_b03, "B03", satellite, harmonisation, out_shape
+            src_b03, "B03", satellite, harmonisation, out_shape, null_val_units
         )
+
         ref_data[2] = read_and_harmonise_band(
-            src_b04, "B04", satellite, harmonisation, out_shape
+            src_b04, "B04", satellite, harmonisation, out_shape, null_val_units
         )
         ref_data[3] = read_and_harmonise_band(
-            src_b08, "B08", satellite, harmonisation, out_shape
+            src_b08, "B08", satellite, harmonisation, out_shape,  null_val_units
         )
         ref_data[4] = read_and_harmonise_band(
-            src_b11, "B11", satellite, harmonisation, out_shape
+            src_b11, "B11", satellite, harmonisation, out_shape,  null_val_units
         )
         ref_data[5] = read_and_harmonise_band(
-            src_b12, "B12", satellite, harmonisation, out_shape
+            src_b12, "B12", satellite, harmonisation, out_shape,  null_val_units
         )
 
         outUnmixNullVal = -10
+        tffractions = unmixcover.unmix_fractional_cover(ref_data, fc_tfmodel, 
+                           null_val_units, outUnmixNullVal)      
 
-        tffractions = process_in_chunks(
-            ref_data, fc_tfmodel, src_b03.nodata, outUnmixNullVal, chunk_size=1000
-        )
 
         fcLayers = np.clip(tffractions, 0, 2)
         fcLayerSum = fcLayers.sum(axis=0) + np.finfo("float32").eps
         fractions = fcLayers / fcLayerSum
 
-        badinputvalues = np.any(ref_data == src_b03.nodata, axis=0)
+        badinputvalues = np.any(ref_data == null_val_units, axis=0)
         badoutputvalues = np.any(tffractions == outUnmixNullVal, axis=0)
 
         out_fractions = np.zeros((3,) + out_shape, "uint8")
@@ -321,11 +341,13 @@ def unmix_sentinel(
                 dst.set_band_description(1, 'bare')
                 dst.set_band_description(2, 'photosynthetic')
                 dst.set_band_description(3, 'non-photosynthetic')
+
+            with memfile.open(mode='r') as src_for_cog:
                 cog_config = cog_profiles.get("zstd")
                 cog_config.update(dict(predictor=2, blockxsize=512, blockysize=512))
                 
                 cog_translate(
-                    dst,              
+                    src_for_cog,              
                     outfile,          
                     cog_config,       
                     in_memory=True,

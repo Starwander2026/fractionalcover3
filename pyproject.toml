@@ -4,34 +4,38 @@ version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
 authors = [
-    { name = "rdenham", email = "robert.denham@des.qld.gov.au" }
+    { name = "rdenham", email = "robert.denham@uq.edu.au" }
 ]
-requires-python = ">=3.8,<3.11"
+requires-python = ">=3.11"
 dependencies = [
-    "numpy<=1.26.4",       
-    "setuptools>=61.0.0", 
+    "numpy>=2",
     "rasterio>=1.3.11",
     "rio-cogeo>=5.4.2",
-    "tflite-runtime==2.13.0",
     "typer>=0.12.0",
+    "tensorflow>=2.16.1",
+    "keras>=3.13.2",
+    "gdal==3.9.3",
 ]
 
+
 [project.scripts]
-"fracationalcover_s2ard.py" = "fractionalcover3.fracationalcover_s2ard:app"
+"fractionalcover_s2ard.py" = "fractionalcover3.fractionalcover_s2ard:app"
+"fractionalcover_lsat.py" = "fractionalcover3.fractionalcover_lsat:app"
 
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [dependency-groups]
+cuda = [
+    "tensorflow[and-cuda]>=2.16.1",
+]
 dev = [
     "ipython>=8.12.3",
+    "rsc>=2.2.0",
 ]
 rsc = [
     "eo-history>=0.2.4",
-    "gdal==3.9.3",
+    "gdal",
 ]
-
-[[tool.uv.index]]
-url = "https://gitlab.com/api/v4/projects/64206106/packages/pypi/simple"
 
