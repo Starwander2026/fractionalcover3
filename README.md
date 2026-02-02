@@ -24,37 +24,41 @@ Australian Bureau of Agricultural and Resource Economics and Sciences (ABARES): 
 
 ## Installation:
 
-This package requires [numpy](https://numpy.org/) and [tflite-runtime](https://www.tensorflow.org/lite/guide/python)
+The package requires recent version of  [tensorflow](https://www.tensorflow.org/) (version 2.16.1 or greater).
 
-If those packages are available, then installation should be straightforward.
-Here is an example:
+For uv projects, installation should be just a matter of:
 
+```sh
+uv add fractionalcover3
 ```
-python -m pip install fractionalcover3
+
+There are two dependency groups that might be of interest. If you have access to JRSRP packages `eo-history` then images
+created will include some processing information in their metadata. You need also to have `gdal` installed. The version
+of which is dependent on your gdal system libraries. The easiest way to install this would be:
+
+```sh
+uv add gdal==$(gdal-config --version)
+uv add fractionalcover3[rsc]
+```
+
+You might also wish to use gpu, although doing so with this model is unlikely to be of much benefit. To do so, you'll
+need the cuda packages;
+
+```sh
+uv add fractionalcover3[cuda]
+```
+
+These could be combined, ie
+
+```sh
+uv add gdal==$(gdal-config --version)
+uv add fractionalcover3[rsc, cuda]
 ```
 
 The package comes with two scripts to produce fractional cover images on RSC standard
-landsat surface reflectance and Sentinel2 Surface Reflectance. To use these scripts, you
-will require some additional dependencies, which you can install if you have access
-to them using the `rsc` option. For example:
+landsat surface reflectance and Sentinel2 Surface Reflectance. 
 
-```
-# install numpy, then gdal first
-python -m pip install numpy
-python -m pip install gdal==$(gdal-config --version)
-python -m pip install fractionalcover3[rsc]  --pre rsc
-```
 
-Not all of the dependencies are on PyPI, so you may need to manually install 
-these from source first. The Raster Processing package `rios`, is
-available from github (check their
-[documentation](http://www.rioshome.org/en/latest/) ), but the `rsc` package
-is internal to the [JRSRP](https://www.jrsrp.org.au/). Contact the authors for
-more information on access.
-
-While the scripts won't function without these packages, they are included in
-case they are useful templates for writing similar scripts to operate on
-complete images.
 
 
 ## Basic Usage
@@ -95,6 +99,7 @@ green 0.23126282
 dry 0.6459608
 total 0.99865335
 ```
+        tffractions = unmix_fractional_cover(ref_data, fc_tfmodel, )
 
 
 
