@@ -1,6 +1,5 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-
 import base64
 import zlib
 from contextlib import ExitStack
@@ -11,11 +10,11 @@ from typing import Literal, Optional, cast
 import numpy as np
 import rasterio
 import typer
-import tensorflow as tf
 from rasterio.enums import Resampling
 from rasterio.io import MemoryFile
 from rio_cogeo.cogeo import cog_translate
 from rio_cogeo.profiles import cog_profiles
+
 from fractionalcover3 import __version__, unmixcover
 from fractionalcover3.data import get_model
 
@@ -74,13 +73,13 @@ class Sentinel2Landsat7Harmonisation:
             ),
         }
         return cls(coefficients)
-    
+
     def harmonise(
         self, reflectance: np.ndarray, satellite: Satellite, band: Band
     ) -> np.ndarray:
         """Harmonise Sentinel-2 reflectance to Landsat 7 ETM+ equivalent."""
         c0, c1 = self.coefficients[satellite].get_coeffs(band)
-        return (c0 + c1 * reflectance).astype('float32')
+        return (c0 + c1 * reflectance).astype("float32")
 
     harmonize = harmonise
 
@@ -102,22 +101,21 @@ def get_satellite(fname: str) -> Satellite:
     second_char = match.group(1)
     return cast(Satellite, satellite_map[second_char])
 
-# FIX: I think you should not use src.nodata as the destination nodata
-#      that is typically 0, but you could get 0 reflectance.
-#      suggest using 100 (won't get 100 reflectance)
+
 def read_and_harmonise_band(
     src: rasterio.DatasetReader,
     band_name: Band,
     satellite: Satellite,
     harmonisation: Sentinel2Landsat7Harmonization,
     out_shape: tuple[int, int],
-    out_nodata: int
+    out_nodata: int,
 ) -> np.ndarray:
     """Read, resample, scale, and harmonise a single band."""
     data = src.read(1, out_shape=out_shape, resampling=Resampling.cubic)
     ref = src.scales[0] * data + src.offsets[0]
-    ref[data == src.nodata] = out_nodata
     harmonised = harmonisation.harmonise(ref, satellite, band_name)
+    # make sure we don't harmonise nodata values
+    harmonised[data == src.nodata] = out_nodata
     return harmonised
 
 
@@ -158,50 +156,6 @@ def bj0_metadata(parents: list[str], output_path: str) -> bytes:
     return compressedString
 
 
-def process_in_chunks(
-    data: np.ndarray,
-    fc_tfmodel,
-    nodata: float,
-    out_unmix_null_val: float,
-    chunk_size: int = 1000
-) -> np.ndarray:
-    """Process data in chunks along the spatial dimensions."""
-    bands, height, width = data.shape
-    result = np.zeros((3, height, width), dtype=np.float32)
-    
-    for row_start in range(0, height, chunk_size):
-        row_end = min(row_start + chunk_size, height)
-        
-        for col_start in range(0, width, chunk_size):
-            col_end = min(col_start + chunk_size, width)
-            
-            chunk = data[:, row_start:row_end, col_start:col_end]
-            
-            chunk_result = unmixcover.unmix_fractional_cover(
-                chunk, fc_tfmodel, int(nodata), int(out_unmix_null_val)
-            )
-            
-            result[:, row_start:row_end, col_start:col_end] = chunk_result
-    
-    return result
-
-def process_full_raster(
-    data: np.ndarray,
-    fc_tfmodel,
-    nodata: float,
-    out_unmix_null_val: float,
-    ) -> np.ndarray:
-    bands, height, width = data.shape
-    flat_data = data.reshape(bands, -1).T 
-    mask = np.all(flat_data != nodata, axis=1)
-    result_flat = np.full((flat_data.shape[0], 3), out_unmix_null_val, dtype=np.float32)
-    if np.any(mask):
-        valid_pixels = flat_data[mask].astype(np.float32)
-        predictions = fc_tfmodel.predict(valid_pixels, batch_size=65536, verbose=0)
-        result_flat[mask] = predictions
-    return result_flat.T.reshape(3, height, width)
-
-
 @app.command()
 def unmix_sentinel(
     band03: Path,
@@ -212,9 +166,10 @@ def unmix_sentinel(
     outfile: Path,
     fc_model: Optional[str] = None,
     satellite: Optional[Satellite] = typer.Option(
-        None, 
-        "--satellite", "-s", 
-        help="Satellite identifier (A, B, or C). If omitted, inferred from filename."
+        None,
+        "--satellite",
+        "-s",
+        help="Satellite identifier (A, B, or C). If omitted, inferred from filename.",
     ),
 ) -> None:
     """Generate fractional cover image from Sentinel-2 surface reflectance."""
@@ -229,7 +184,7 @@ def unmix_sentinel(
             # use a custom model
             fc_model_path = fc_model
             try:
-                fc_tfmodel = tf.keras.models.load_model(fc_model_path,compile=False)
+                fc_tfmodel = tf.keras.models.load_model(fc_model_path, compile=False)
                 typer.echo(f"using model from file {fc_model_path}")
             except ValueError:
                 typer.echo(
@@ -243,13 +198,14 @@ def unmix_sentinel(
             satellite = get_satellite(str(band03))
         except ValueError:
             typer.secho(
-                f"ERROR: Could not derive satellite from filename {band03.name}", 
-                fg=typer.colors.RED, 
-                err=True
+                f"ERROR: Could not derive satellite from filename {band03.name}",
+                fg=typer.colors.RED,
+                err=True,
             )
-            typer.echo("       Check inputs and consider passing --satellite on the command line.")
+            typer.echo(
+                "       Check inputs and consider passing --satellite on the command line."
+            )
             raise typer.Exit(code=1)
-
 
     out_scale = 0.01
     out_offset = 0
@@ -261,7 +217,6 @@ def unmix_sentinel(
             str(outfile),
         )
 
-
     with ExitStack() as stack:
         src_b03 = stack.enter_context(rasterio.open(band03))
         src_b04 = stack.enter_context(rasterio.open(band04))
@@ -270,31 +225,30 @@ def unmix_sentinel(
         src_b12 = stack.enter_context(rasterio.open(band12))
 
         out_shape = (src_b03.height, src_b03.width)
-        ref_data = np.ones((6,) + out_shape)
+        ref_data = np.ones((6,) + out_shape).astype("float32")
         # a value for reflectance that is not going to get
         # mixed up with the 0 nodata value
-        null_val_units = 100 
+        null_val_units = 100
         ref_data[1] = read_and_harmonise_band(
             src_b03, "B03", satellite, harmonisation, out_shape, null_val_units
         )
-
         ref_data[2] = read_and_harmonise_band(
             src_b04, "B04", satellite, harmonisation, out_shape, null_val_units
         )
         ref_data[3] = read_and_harmonise_band(
-            src_b08, "B08", satellite, harmonisation, out_shape,  null_val_units
+            src_b08, "B08", satellite, harmonisation, out_shape, null_val_units
         )
         ref_data[4] = read_and_harmonise_band(
-            src_b11, "B11", satellite, harmonisation, out_shape,  null_val_units
+            src_b11, "B11", satellite, harmonisation, out_shape, null_val_units
         )
         ref_data[5] = read_and_harmonise_band(
-            src_b12, "B12", satellite, harmonisation, out_shape,  null_val_units
+            src_b12, "B12", satellite, harmonisation, out_shape, null_val_units
         )
 
         outUnmixNullVal = -10
-        tffractions = unmixcover.unmix_fractional_cover(ref_data, fc_tfmodel, 
-                           null_val_units, outUnmixNullVal)      
-
+        tffractions = unmixcover.unmix_fractional_cover(
+            ref_data, fc_tfmodel, null_val_units, outUnmixNullVal
+        )
 
         fcLayers = np.clip(tffractions, 0, 2)
         fcLayerSum = fcLayers.sum(axis=0) + np.finfo("float32").eps
@@ -312,52 +266,50 @@ def unmix_sentinel(
             )
 
         dest_profile = src_b03.profile.copy()
-        dest_profile.update(count=3, 
-                            dtype="uint8", 
-                            nodata=out_nodata,
-                            tiled=True,
-                            blockxsize=512,
-                            blockysize=512,
-                            compress='zstd',
-                            predictor=2,
-                            zstd_level=9
-                        )
-
+        dest_profile.update(
+            count=3,
+            dtype="uint8",
+            nodata=out_nodata,
+            tiled=True,
+            blockxsize=512,
+            blockysize=512,
+            compress="zstd",
+            predictor=2,
+            zstd_level=9,
+        )
 
         with MemoryFile() as memfile:
             # Use your existing dest_profile for the initial write
             with memfile.open(**dest_profile) as dst:
                 dst.write(out_fractions)
-                
+
                 # Apply your metadata and tags
                 if has_history:
                     dst.update_tags(1, SLATS_Metadata2_zipped=histobj)
-                
+
                 for b in range(1, dst.count + 1):
                     dst.update_tags(b, PIXEL_SCALING=SCALE_STRING)
-                
+
                 dst.scales = [out_scale] * 3
                 dst.offsets = [out_offset] * 3
-                dst.set_band_description(1, 'bare')
-                dst.set_band_description(2, 'photosynthetic')
-                dst.set_band_description(3, 'non-photosynthetic')
+                dst.set_band_description(1, "bare")
+                dst.set_band_description(2, "photosynthetic")
+                dst.set_band_description(3, "non-photosynthetic")
 
-            with memfile.open(mode='r') as src_for_cog:
+            with memfile.open(mode="r") as src_for_cog:
                 cog_config = cog_profiles.get("zstd")
                 cog_config.update(dict(predictor=2, blockxsize=512, blockysize=512))
-                
+
                 cog_translate(
-                    src_for_cog,              
-                    outfile,          
-                    cog_config,       
+                    src_for_cog,
+                    outfile,
+                    cog_config,
                     in_memory=True,
-                    nodata=out_nodata,       
-                    overview_resampling="average", 
-                    forward_band_tags=True,  
-                    quiet=True
+                    nodata=out_nodata,
+                    overview_resampling="average",
+                    forward_band_tags=True,
+                    quiet=True,
                 )
-
-
 
 
 if __name__ == "__main__":

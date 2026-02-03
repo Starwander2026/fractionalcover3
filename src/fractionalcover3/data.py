@@ -1,5 +1,5 @@
 import importlib.resources as resources
-import tflite_runtime.interpreter as tflite
+import tensorflow as tf
 
 def landsat7_refimage():
     """
@@ -35,9 +35,9 @@ def get_model(n=2):
     """
     data_dir = resources.files("fractionalcover3") / 'pkgdata/'
 
-    available_models = [data_dir / "fcModel_32x32x32.tflite",
-                        data_dir / "fcModel_64x64x64.tflite",
-                        data_dir / "fcModel_256x64x256.tflite",
-                        data_dir / "fcModel_256x128x256.tflite"]
-    fc_model = tflite.Interpreter(model_path=str(available_models[n-1]))
+    available_models = [data_dir / "fcModel_32x32x32.keras",
+                        data_dir / "fcModel_64x64x64.keras",
+                        data_dir / "fcModel_256x64x256.keras",
+                        data_dir / "fcModel_256x128x256.keras"]
+    fc_model = tf.keras.models.load_model(str(available_models[n-1]),compile=False)
     return fc_model
