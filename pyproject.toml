@@ -22,6 +22,9 @@ dependencies = [
 "fractionalcover_s2ard.py" = "fractionalcover3.fractionalcover_s2ard:app"
 "fractionalcover_lsat.py" = "fractionalcover3.fractionalcover_lsat:app"
 
+[tool.uv]
+no-binary-package = ["rasterio"]
+
 [build-system]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
