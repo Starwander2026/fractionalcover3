@@ -16,6 +16,19 @@ dependencies = [
     "keras>=3.13.2"
 ]
 
+[project.optional-dependencies]
+rss = [
+    "eo-history>=0.2.4",
+    "gdal"
+]
+cuda = [
+    "tensorflow[and-cuda]>=2.16.1",
+]
+
+[[tool.uv.index]]
+name = "gitlab-private"
+url = "https://gitlab.com/api/v4/projects/64206106/packages/pypi/simple"
+explicit = true
 
 [project.scripts]
 "fractionalcover_s2ard.py" = "fractionalcover3.fractionalcover_s2ard:app"
@@ -28,16 +41,12 @@ no-binary-package = ["rasterio"]
 requires = ["hatchling"]
 build-backend = "hatchling.build"
 
+[tool.uv.sources]
+eo-history = { index = "gitlab-private" }
+
 [dependency-groups]
-cuda = [
-    "tensorflow[and-cuda]>=2.16.1",
-]
 dev = [
     "ipython>=8.12.3",
     "rsc>=2.2.0",
-]
-rss = [
-    "eo-history>=0.2.4",
-    "gdal",
 ]
 
