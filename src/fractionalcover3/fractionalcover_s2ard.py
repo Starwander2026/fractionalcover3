@@ -1,6 +1,12 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
+"""
+Memory-optimized version using block-based windowed processing.
+Processes images using native block structure to reduce memory footprint and optimize I/O.
+Handles mixed resolution bands (10m and 20m) by resampling to match window dimensions.
+"""
 import base64
+
 import zlib
 from contextlib import ExitStack
 from dataclasses import dataclass
@@ -12,6 +18,8 @@ import rasterio
 import typer
 from rasterio.enums import Resampling
 from rasterio.io import MemoryFile
+from rasterio.windows import Window
+from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn, TimeRemainingColumn
 from rio_cogeo.cogeo import cog_translate
 from rio_cogeo.profiles import cog_profiles
 
@@ -20,7 +28,6 @@ from fractionalcover3.data import get_model
 
 try:
     from eo_history import history
-
     has_history = True
 except ModuleNotFoundError:
     has_history = False
@@ -102,21 +109,131 @@ def get_satellite(fname: str) -> Satellite:
     return cast(Satellite, satellite_map[second_char])
 
 
+def transform_window_for_resolution(window: Window, scale_factor: float) -> Window:
+    """
+    Transform a window from one resolution to another.
+    
+    Args:
+        window: Window in the reference (higher) resolution
+        scale_factor: Ratio of resolutions (e.g., 0.5 for 20m->10m)
+        
+    Returns:
+        Window in the target resolution coordinate space
+    """
+    return Window(
+        col_off=int(window.col_off * scale_factor),
+        row_off=int(window.row_off * scale_factor),
+        width=int(window.width * scale_factor),
+        height=int(window.height * scale_factor)
+    )
+
+
 def read_and_harmonise_band(
     src: rasterio.DatasetReader,
     band_name: Band,
     satellite: Satellite,
     harmonisation: Sentinel2Landsat7Harmonization,
+    window: Window,
     out_shape: tuple[int, int],
-    out_nodata: int,
+    out_nodata: float,
+    is_20m_band: bool = False,
 ) -> np.ndarray:
-    """Read, resample, scale, and harmonise a single band."""
-    data = src.read(1, out_shape=out_shape, resampling=Resampling.cubic)
+    """Read, resample, scale, and harmonise a single band for a specific window.
+    
+    Handles different resolution bands (10m vs 20m) by transforming window coordinates
+    and resampling to out_shape.
+    
+    Args:
+        src: Source rasterio dataset
+        band_name: Band identifier
+        satellite: Satellite identifier
+        harmonisation: Harmonisation coefficients
+        window: Window in 10m coordinate space
+        out_shape: Output shape (10m resolution dimensions)
+        out_nodata: No data value
+        is_20m_band: True if this is a 20m resolution band (B11, B12)
+    """
+    # For 20m bands, transform the window to 20m pixel coordinates
+    if is_20m_band:
+        read_window = transform_window_for_resolution(window, 0.5)
+    else:
+        read_window = window
+    
+    # Read with window in appropriate coordinate space, resample to out_shape
+    data = src.read(1, window=read_window, out_shape=out_shape, resampling=Resampling.cubic)
     ref = src.scales[0] * data + src.offsets[0]
     harmonised = harmonisation.harmonise(ref, satellite, band_name)
     # make sure we don't harmonise nodata values
     harmonised[data == src.nodata] = out_nodata
     return harmonised
+
+
+def process_window(
+    sources: dict,
+    window: Window,
+    satellite: Satellite,
+    harmonisation: Sentinel2Landsat7Harmonisation,
+    fc_tfmodel,
+    null_val_units: float,
+    outUnmixNullVal: float,
+    out_scale: float,
+    out_nodata: int,
+) -> np.ndarray:
+    """
+    Process a single window through the entire pipeline.
+    
+    Returns:
+        3-band uint8 array with fractional cover for this window
+    """
+    # Use window dimensions as the output shape (this is the 10m resolution)
+    win_shape = (window.height, window.width)
+    ref_data = np.ones((6,) + win_shape, dtype="float32")
+    
+    # Read and harmonise all bands for this window
+    # B03, B04, B08 are 10m - read directly with window coordinates
+    ref_data[1] = read_and_harmonise_band(
+        sources["b03"], "B03", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=False
+    )
+    ref_data[2] = read_and_harmonise_band(
+        sources["b04"], "B04", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=False
+    )
+    ref_data[3] = read_and_harmonise_band(
+        sources["b08"], "B08", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=False
+    )
+    # B11, B12 are 20m - transform window to 20m coordinates before reading
+    ref_data[4] = read_and_harmonise_band(
+        sources["b11"], "B11", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=True
+    )
+    ref_data[5] = read_and_harmonise_band(
+        sources["b12"], "B12", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=True
+    )
+    
+    # Run unmixing on this window
+    tffractions = unmixcover.unmix_fractional_cover(
+        ref_data, fc_tfmodel, null_val_units, outUnmixNullVal
+    )
+    
+    # Normalize fractions
+    fcLayers = np.clip(tffractions, 0, 2)
+    fcLayerSum = fcLayers.sum(axis=0) + np.finfo("float32").eps
+    fractions = fcLayers / fcLayerSum
+    
+    # Identify bad pixels
+    badinputvalues = np.any(ref_data == null_val_units, axis=0)
+    badoutputvalues = np.any(tffractions == outUnmixNullVal, axis=0)
+    
+    # Convert to output format
+    out_fractions = np.zeros((3,) + win_shape, dtype="uint8")
+    for i in range(3):
+        out_fractions[i] = np.where(
+            (badinputvalues) | (badoutputvalues),
+            out_nodata,
+            fractions[i] / out_scale,
+        )
+    
+    # Clean up to free memory immediately
+    del ref_data, tffractions, fcLayers, fractions
+    return out_fractions
 
 
 def prepare_metadata(
@@ -148,7 +265,7 @@ def bj0_metadata(parents: list[str], output_path: str) -> bytes:
         bands of Sentinel-2, after fudging them to look like Landsat using
         the adjustments published in Flood (2017).
 
-	    Output is a 3 band image, with bands bare, green and Non-Green. Each
+        Output is a 3 band image, with bands bare, green and Non-Green. Each
         pixel represesents percentage cover of each component (scaled between
         0 and 100).
     """
@@ -172,7 +289,9 @@ def unmix_sentinel(
         help="Satellite identifier (A, B, or C). If omitted, inferred from filename.",
     ),
 ) -> None:
-    """Generate fractional cover image from Sentinel-2 surface reflectance."""
+    """Generate fractional cover image from Sentinel-2 surface reflectance using block-based windowed processing."""
+    
+    # Load model
     if not fc_model:
         fc_tfmodel = get_model()
     else:
@@ -184,15 +303,18 @@ def unmix_sentinel(
             # use a custom model
             fc_model_path = fc_model
             try:
+                import tensorflow as tf
                 fc_tfmodel = tf.keras.models.load_model(fc_model_path, compile=False)
                 typer.echo(f"using model from file {fc_model_path}")
-            except ValueError:
+            except Exception:
                 typer.echo(
                     f"Could not open path to model file {fc_model_path}", err=True
                 )
                 raise typer.Exit(1)
 
     harmonisation = Sentinel2Landsat7Harmonisation.from_default()
+    
+    # Determine satellite
     if satellite is None:
         try:
             satellite = get_satellite(str(band03))
@@ -210,61 +332,30 @@ def unmix_sentinel(
     out_scale = 0.01
     out_offset = 0
     out_nodata = 255
+    null_val_units = 100
 
+    # Prepare metadata
     if has_history:
         histobj = bj0_metadata(
             [str(band03), str(band04), str(band08), str(band11), str(band12)],
             str(outfile),
         )
 
+    # Open all source files
     with ExitStack() as stack:
-        src_b03 = stack.enter_context(rasterio.open(band03))
-        src_b04 = stack.enter_context(rasterio.open(band04))
-        src_b08 = stack.enter_context(rasterio.open(band08))
-        src_b11 = stack.enter_context(rasterio.open(band11))
-        src_b12 = stack.enter_context(rasterio.open(band12))
-
-        out_shape = (src_b03.height, src_b03.width)
-        ref_data = np.ones((6,) + out_shape).astype("float32")
-        # a value for reflectance that is not going to get
-        # mixed up with the 0 nodata value
-        null_val_units = 100
-        ref_data[1] = read_and_harmonise_band(
-            src_b03, "B03", satellite, harmonisation, out_shape, null_val_units
-        )
-        ref_data[2] = read_and_harmonise_band(
-            src_b04, "B04", satellite, harmonisation, out_shape, null_val_units
-        )
-        ref_data[3] = read_and_harmonise_band(
-            src_b08, "B08", satellite, harmonisation, out_shape, null_val_units
-        )
-        ref_data[4] = read_and_harmonise_band(
-            src_b11, "B11", satellite, harmonisation, out_shape, null_val_units
-        )
-        ref_data[5] = read_and_harmonise_band(
-            src_b12, "B12", satellite, harmonisation, out_shape, null_val_units
-        )
-
-        outUnmixNullVal = -10
-        tffractions = unmixcover.unmix_fractional_cover(
-            ref_data, fc_tfmodel, null_val_units, outUnmixNullVal
-        )
-
-        fcLayers = np.clip(tffractions, 0, 2)
-        fcLayerSum = fcLayers.sum(axis=0) + np.finfo("float32").eps
-        fractions = fcLayers / fcLayerSum
-
-        badinputvalues = np.any(ref_data == null_val_units, axis=0)
-        badoutputvalues = np.any(tffractions == outUnmixNullVal, axis=0)
-
-        out_fractions = np.zeros((3,) + out_shape, "uint8")
-        for i in range(3):
-            out_fractions[i] = np.where(
-                (badinputvalues) | (badoutputvalues),
-                out_nodata,
-                fractions[i] / out_scale,
-            )
-
+        sources = {
+            "b03": stack.enter_context(rasterio.open(band03)),
+            "b04": stack.enter_context(rasterio.open(band04)),
+            "b08": stack.enter_context(rasterio.open(band08)),
+            "b11": stack.enter_context(rasterio.open(band11)),
+            "b12": stack.enter_context(rasterio.open(band12)),
+        }
+        
+        # Use the 10m band (B03) as reference for output dimensions
+        src_b03 = sources["b03"]
+        height, width = src_b03.height, src_b03.width
+        
+        # Prepare output profile (based on 10m resolution)
         dest_profile = src_b03.profile.copy()
         dest_profile.update(
             count=3,
@@ -277,13 +368,49 @@ def unmix_sentinel(
             predictor=2,
             zstd_level=9,
         )
-
+        
+        # Process in windows and write to temporary file
         with MemoryFile() as memfile:
-            # Use your existing dest_profile for the initial write
             with memfile.open(**dest_profile) as dst:
-                dst.write(out_fractions)
+                # Get block windows from the 10m reference band
+                block_windows = list(src_b03.block_windows(1))
+                total_windows = len(block_windows)
+                
+                typer.echo(f"Processing {total_windows} blocks using native block structure")
+                
+                # Create rich progress bar
+                with Progress(
+                    SpinnerColumn(),
+                    TextColumn("[progress.description]{task.description}"),
+                    BarColumn(),
+                    TaskProgressColumn(),
+                    TimeRemainingColumn(),
+                ) as progress:
+                    task = progress.add_task(
+                        "[cyan]Processing blocks...", total=total_windows
+                    )
+                    
+                    for ji, window in block_windows:
+                        # Process this window
+                        out_fractions = process_window(
+                            sources,
+                            window,
+                            satellite,
+                            harmonisation,
+                            fc_tfmodel,
+                            null_val_units,
+                            -10,  # outUnmixNullVal
+                            out_scale,
+                            out_nodata,
+                        )
+                        
+                        # Write window to output
+                        dst.write(out_fractions, window=window)
+                        
+                        # Update progress
+                        progress.update(task, advance=1)
 
-                # Apply your metadata and tags
+                # Apply metadata and tags
                 if has_history:
                     dst.update_tags(1, SLATS_Metadata2_zipped=histobj)
 
@@ -296,6 +423,8 @@ def unmix_sentinel(
                 dst.set_band_description(2, "photosynthetic")
                 dst.set_band_description(3, "non-photosynthetic")
 
+            # Convert to COG
+            typer.echo("Converting to Cloud Optimized GeoTIFF...")
             with memfile.open(mode="r") as src_for_cog:
                 cog_config = cog_profiles.get("zstd")
                 cog_config.update(dict(predictor=2, blockxsize=512, blockysize=512))
@@ -310,6 +439,8 @@ def unmix_sentinel(
                     forward_band_tags=True,
                     quiet=True,
                 )
+    
+    typer.echo(f"✓ Completed: {outfile}")
 
 
 if __name__ == "__main__":
