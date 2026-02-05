@@ -1,6 +1,13 @@
 # Changelog
 
 ## Unreleased
+### Changed
+  - Sentinel 2 images now made using JRSRP-S2ARD imagery
+  - CLI scripts rewritten using `rasterio`
+  
+
+
+
 ## [1.0.17] - [2024-10-24]
 ### Changed
   - Use [`uv`](https://docs.astral.sh/uv/) to handle python in CI/CD (!48)

@@ -69,7 +69,8 @@ produces a 3d array of fractional cover. The output has 3 bands, one for
 each bare, green and non-green components.
 
 The unmixing uses a tensorflow model. This is supplied as a
-`tflite.Interpreter` object. There are four models provided with the package,
+[`keras`](https://keras.io/guides/serialization_and_saving/) object. 
+There are four models provided with the package,
 each at varying levels of complexity. These can be selected by number, with 1
 the simplest and 4 the most complex.
 
@@ -99,7 +100,60 @@ green 0.23126282
 dry 0.6459608
 total 0.99865335
 ```
-        tffractions = unmix_fractional_cover(ref_data, fc_tfmodel, )
+
+
+## Creating a Sentinel 2 Fractional Cover Image
+
+The same model is used for the Sentinel 2 data, with Sentinel 2 harmonised to
+match Landsat 7 ETM+. This uses bands blue, green, red, nir, swir16 and swir22,
+and a set of calibration co-efficients, one for each of the current sentinel 2 
+satellites (A, B and C). These calibration coeffcients were based on a sample
+of points coincident with Landsat. Data was extracted from JRSRP Landsat 
+and harmonised to Landsat 7 ETM+, and from the corresponding 
+[JRSRP Sentinel 2 ARD](https://gitlab.com/jrsrp/sys/sentinel2/s2ard).
+
+The fractional cover can now be produced using `fractionalcover_s2ard.py`;
+
+```sh
+ Usage: fractionalcover_s2ard.py [OPTIONS] BAND03 BAND04 BAND08 BAND11 BAND12                   
+                                 OUTFILE                                                        
+                                                                                                
+ Generate fractional cover image from Sentinel-2 surface reflectance using block-based windowed 
+ processing.                                                                                    
+                                                                                                
+╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────╮
+│ *    band03       PATH  [required]                                                           │
+│ *    band04       PATH  [required]                                                           │
+│ *    band08       PATH  [required]                                                           │
+│ *    band11       PATH  [required]                                                           │
+│ *    band12       PATH  [required]                                                           │
+│ *    outfile      PATH  [required]                                                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+╭─ Options ────────────────────────────────────────────────────────────────────────────────────╮
+│ --fc-model                    TEXT                                                           │
+│ --satellite           -s      [A|B|C]  Satellite identifier (A, B, or C). If omitted,        │
+│                                        inferred from filename.                               │
+│ --install-completion                   Install completion for the current shell.             │
+│ --show-completion                      Show completion for the current shell, to copy it or  │
+│                                        customize the installation.                           │
+│ --help                                 Show this message and exit.                           │
+╰──────────────────────────────────────────────────────────────────────────────────────────────╯
+```
+
+For example:
+
+```sh
+fractionalcover_s2ard.py \
+    cfmsre_t54kwv_20201205_bbam4_B03.tif \
+    cfmsre_t54kwv_20201205_bbam4_B04.tif \
+    cfmsre_t54kwv_20201205_bbam4_B08.tif \
+    cfmsre_t54kwv_20201205_bbam4_B11.tif \
+    cfmsre_t54kwv_20201205_bbam4_B12.tif \
+    cfmsre_t54kwv_20201205_bj0m4.tif
+```
+
+See [JRSRP Sentinel 2 ARD](https://gitlab.com/jrsrp/sys/sentinel2/s2ard) for details on how
+to create the input images.
 
 
 
