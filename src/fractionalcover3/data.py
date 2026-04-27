@@ -1,11 +1,14 @@
 import importlib.resources as resources
 import tensorflow as tf
 
+
 def landsat7_refimage():
     """
     Returns a path to the example landsat 7 reflectance images.
     """
-    refimagePath = resources.files("fractionalcover3") / "pkgdata/l7tmre_sub_20190511_dbgm3.img"
+    refimagePath = (
+        resources.files("fractionalcover3") / "pkgdata/l7tmre_sub_20190511_dbgm3.img"
+    )
     return refimagePath
 
 
@@ -13,8 +16,12 @@ def sentinel2_refimage():
     """
     Returns a tuple path to the example sentinel2 reflectance images.
     """
-    refimagePath10m = resources.files("fractionalcover3") / "pkgdata/cfmsre_sub_20200510_abam5.img"
-    refimagePath20m = resources.files("fractionalcover3") /  "pkgdata/cfmsre_sub_20200510_abbm5.img"
+    refimagePath10m = (
+        resources.files("fractionalcover3") / "pkgdata/cfmsre_sub_20200510_abam5.img"
+    )
+    refimagePath20m = (
+        resources.files("fractionalcover3") / "pkgdata/cfmsre_sub_20200510_abbm5.img"
+    )
     return (refimagePath10m, refimagePath20m)
 
 
@@ -33,11 +40,13 @@ def get_model(n=2):
         A tensorflow lite interpreted model
         (tflite_runtime.interpreter.Interpreter)
     """
-    data_dir = resources.files("fractionalcover3") / 'pkgdata/'
+    data_dir = resources.files("fractionalcover3") / "pkgdata/"
 
-    available_models = [data_dir / "fcModel_32x32x32.keras",
-                        data_dir / "fcModel_64x64x64.keras",
-                        data_dir / "fcModel_256x64x256.keras",
-                        data_dir / "fcModel_256x128x256.keras"]
-    fc_model = tf.keras.models.load_model(str(available_models[n-1]),compile=False)
+    available_models = [
+        data_dir / "fcModel_32x32x32.keras",
+        data_dir / "fcModel_64x64x64.keras",
+        data_dir / "fcModel_256x64x256.keras",
+        data_dir / "fcModel_256x128x256.keras",
+    ]
+    fc_model = tf.keras.models.load_model(str(available_models[n - 1]), compile=False)
     return fc_model

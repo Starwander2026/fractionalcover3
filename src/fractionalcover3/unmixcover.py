@@ -3,6 +3,7 @@ import numpy as np
 
 class Error(Exception):
     """Base class for exceptions in this module."""
+
     pass
 
 
@@ -10,6 +11,7 @@ class UnmixError(Error):
     """
     Exception raised to trap errors in the unmixing routine.
     """
+
     pass
 
 
@@ -19,7 +21,7 @@ def unmix_fractional_cover(surface_reflectance, fc_model, inNull=0, outNull=0):
 
     :param surface_reflectance: The surface reflectance data organized in a 3D array
         with shape (nbands, nrows, ncolumns). There should be 6 bands with values
-        scaled between 0 and 1. For memory efficiency, it is a good idea to have 
+        scaled between 0 and 1. For memory efficiency, it is a good idea to have
         this as float32 already.
     :type surface_reflectance: numpy.ndarray
     :param fc_model: A TensorFlow Keras model, loaded via
@@ -43,7 +45,7 @@ def unmix_fractional_cover(surface_reflectance, fc_model, inNull=0, outNull=0):
     ref_data = np.reshape(surface_reflectance[1:], (inshape[0], -1)).T
 
     if ref_data.dtype != np.float32:
-        # only cast if we need to. 
+        # only cast if we need to.
         ref_data = ref_data.astype(np.float32)
 
     # Run the prediction

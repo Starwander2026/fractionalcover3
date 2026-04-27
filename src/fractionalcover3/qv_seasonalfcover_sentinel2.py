@@ -7,6 +7,7 @@ reflectance.
 Requires watermasking.
 
 """
+
 import logging
 import click
 import coloredlogs
@@ -22,12 +23,14 @@ from osgeo import gdal, gdal_array
 from rios import applier
 from rsc.utils import DNscaling, history, masks
 from rsc.utils import spectra
+
 gdal.UseExceptions()
 
 
 logger = logging.getLogger(__name__)
 coloredlogs.install(level=logging.WARNING)
 CONTEXT_SETTINGS = dict(help_option_names=["-h", "--help"])
+
 
 @click.command(context_settings=CONTEXT_SETTINGS)
 @click.option(
@@ -55,7 +58,7 @@ model from the given path.""",
 def unmix_sentinel(seassfc, outfile, fc_model, verbosity):
     """Generate fractional cover image from a Sentinel2 surface reflectance image.
 
-    Assume that the input is a seasonal scaled surface reflectance, and is stage 
+    Assume that the input is a seasonal scaled surface reflectance, and is stage
     abm, and assumes that code layer (stage abn) is in the same path as the abm
     image.\f
 
@@ -77,7 +80,7 @@ def unmix_sentinel(seassfc, outfile, fc_model, verbosity):
     seas_codelayer = qvf.changestage(seassfc, "abn")
     if not outfile:
         outfile = qvf.changestage(seassfc, "aj1")
-    intermediate_outfile = qvf.changestage(outfile, 'intermediateaj1')
+    intermediate_outfile = qvf.changestage(outfile, "intermediateaj1")
     logger.info(f"outfile={outfile}")
 
     # select the fc model
@@ -128,7 +131,7 @@ def unmix_sentinel(seassfc, outfile, fc_model, verbosity):
     controls.setStatsIgnore(otherargs.outNull)
     controls.setReferenceImage(seassfc)
     # don't output any information
-    null_log = open('/dev/null', 'w')
+    null_log = open("/dev/null", "w")
     controls.setLoggingStream(null_log)
     logger.info("unmixing image")
     applier.apply(unmixSen2sfcRef, infiles, outfiles, otherargs, controls=controls)
@@ -140,7 +143,7 @@ def unmix_sentinel(seassfc, outfile, fc_model, verbosity):
     logger.info(f"recalling {len(watermasks)} mask files")
     qv.recallToHere(watermasks)
     maskerList = [masks.Masker(maskfile) for maskfile in watermasks]
-    
+
     inFiles = applier.FilenameAssociations()
     outFiles = applier.FilenameAssociations()
     otherArgs = applier.OtherInputs()
@@ -160,7 +163,6 @@ def unmix_sentinel(seassfc, outfile, fc_model, verbosity):
     addHistory(outfile, seassfc, seas_codelayer)
 
 
-
 def unmixSen2sfcRef(info, inputs, outputs, otherargs):
     """
     Called from RIOS
@@ -169,7 +171,7 @@ def unmixSen2sfcRef(info, inputs, outputs, otherargs):
     the Landsat ETM+ model.
 
     This is the same function as the one in qv_fractionalcover_sentinel2.py
-    but with references to the 20m SWIR band removed. Its assumed that the 
+    but with references to the 20m SWIR band removed. Its assumed that the
     seasonal surface reflectance has done this already.
 
     """
@@ -248,9 +250,7 @@ def addHistory(outfile, seassfc, seas_codelayer):
     Add processing history
     """
     opt = {}
-    opt[
-        "DESCRIPTION"
-    ] = """
+    opt["DESCRIPTION"] = """
         Fractional vegetation cover for Sentinel-2. This implementation is
         just the existing Landsat model applied directly to the corresponding
         bands of Sentinel-2, after fudging them to look like Landsat using
@@ -258,8 +258,6 @@ def addHistory(outfile, seassfc, seas_codelayer):
     """
     parents = [seassfc, seas_codelayer]
     history.insertMetadataFilename(outfile, parents, opt)
-
-
 
 
 if __name__ == "__main__":
