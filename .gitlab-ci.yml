@@ -144,28 +144,6 @@ build:
       - dist/
 
 
-
-pages:
-  stage: build_doc
-  image: ghcr.io/osgeo/gdal:ubuntu-small-3.8.5
-  id_tokens:
-    VAULT_ID_TOKEN:
-      aud: ${VAULT_SERVER_URL}
-  script:
-    - !reference [.get_extra_index_using_curl, script]
-    - export PY_VERSION=$PYTHON_VERSION_CURRENT
-    - *pkginstall
-    - uv pip install -r doc-requirements.txt
-    - export RSCUTILS_ENV_STATE=external
-    - sphinx-build docs build/sphinx || true
-    - mkdir -p public
-    - cp -r build/sphinx/* public/
-  artifacts:
-    paths:
-    - public
-  only:
-    - main
-
 publish:
   stage: release
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
