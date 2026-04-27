@@ -144,6 +144,19 @@ build:
     paths:
       - dist/
 
+pages:
+  stage: build_doc
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: ${VAULT_SERVER_URL}
+  script:
+    - !reference [.get_extra_index_using_curl, script]
+    - uv run mkdocs build --no-strict --verbose
+  artifacts:
+    paths:
+    - public
+
 
 publish:
   stage: release

@@ -1,0 +1,24 @@
+site_name: Fractionalcover Version 3
+site_author: Robert Denham
+site_url: https://gitlab.com/jrsrp/themes/cover/fractionalcover3
+site_dir: public
+repo_url: https://gitlab.com/jrsrp/themes/cover/fractionalcover3
+docs_dir: 'docs'
+
+theme:
+  name: "material"
+
+plugins:
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: google
+            show_source: true
+            show_root_heading: true
+            show_submodules: false
+
+nav:
+  - index.md
+  - reference.md
