@@ -1,71 +1,85 @@
-# -*- coding: utf-8 -*-
-
-__author__ = "Robert Denham"
-__copyright__ = "Robert Denham"
-__license__ = "mit"
-
-import os
-from fractionalcover3.compute_fractionalcover import fractional_cover_surface_reflectance as cfc
-from fractionalcover3.qv_fractionalcover_sentinel2 import unmix_sentinel as qvs2
-from fractionalcover3 import data
-from pathlib import Path
-import pkg_resources
+import numpy as np
 import pytest
-from click.testing import CliRunner
-# these are going to require qvf, rsc etc
-# so only do those if the rsc module is available
+import rasterio
+from rasterio.transform import from_bounds
+from typer.testing import CliRunner
+
+from fractionalcover3 import data
+from fractionalcover3.fractionalcover_lsat import app as lsat_app
+from fractionalcover3.fractionalcover_s2ard import app as s2ard_app
+
+runner = CliRunner()
 
 
-
-def test_compute_fractionalcover(tmp_path):
-    """
-    Test the console script "compute_fractionalcover.py"
-    """
-    pytest.importorskip("rsc")
+def test_fractionalcover_lsat(tmp_path):
     inimage = data.landsat7_refimage()
-    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dp0m3.img'
-    args = ["-i", inimage, "-o", outimage.as_posix(), '--allow-missing-metadata']
-    runner = CliRunner()
-    result = runner.invoke(cfc, args)
-    assert result.exit_code == 0
+    outfile = tmp_path / "output_lsat.tif"
+    result = runner.invoke(lsat_app, [str(inimage), str(outfile)])
+    assert result.exit_code == 0, result.output
+    assert outfile.exists()
 
 
-    # specify a model by file
-    example_model = Path(pkg_resources.resource_filename('fractionalcover3', 'pkgdata/fcModel_32x32x32.tflite'))
-    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dp0m3.img'
-    args = ["--fc_model", str(example_model),  "-i", inimage, "-o", outimage.as_posix(), '--allow-missing-metadata']
-    result = runner.invoke(cfc, args)
-    assert result.exit_code == 0
+@pytest.fixture
+def s2_band_files(tmp_path):
+    """Synthetic single-band Sentinel-2 files at 10m (B03/B04/B08) and 20m (B11/B12)."""
+    height_10m, width_10m = 64, 64
+    height_20m, width_20m = 32, 32
+    transform_10m = from_bounds(148, -28, 149, -27, width_10m, height_10m)
+    transform_20m = from_bounds(148, -28, 149, -27, width_20m, height_20m)
 
-    # specify a model by number
-    example_model = Path(pkg_resources.resource_filename('fractionalcover3', 'pkgdata/fcModel_32x32x32.tflite'))
-    outimage = Path(tmp_path) / 'l7tmre_sub_20190511_dp0m3.img'
-    args = ["--fc_model", 1 ,  "-i", inimage, "-o", outimage.as_posix(), '--allow-missing-metadata']
-    result = runner.invoke(cfc, args)
-    assert result.exit_code == 0
+    rng = np.random.default_rng(42)
+    files = {}
+
+    profile_10m = {
+        "driver": "GTiff",
+        "dtype": "float32",
+        "width": width_10m,
+        "height": height_10m,
+        "count": 1,
+        "crs": "EPSG:4326",
+        "transform": transform_10m,
+        "nodata": -9999.0,
+        "tiled": True,
+        "blockxsize": 32,
+        "blockysize": 32,
+    }
+    for band in ["B03", "B04", "B08"]:
+        path = tmp_path / f"cfmsre_test_{band}.tif"
+        arr = rng.uniform(0.05, 0.3, (1, height_10m, width_10m)).astype(np.float32)
+        with rasterio.open(path, "w", **profile_10m) as dst:
+            dst.write(arr)
+        files[band] = path
+
+    profile_20m = {
+        **profile_10m,
+        "width": width_20m,
+        "height": height_20m,
+        "transform": transform_20m,
+    }
+    for band in ["B11", "B12"]:
+        path = tmp_path / f"cfmsre_test_{band}.tif"
+        arr = rng.uniform(0.05, 0.3, (1, height_20m, width_20m)).astype(np.float32)
+        with rasterio.open(path, "w", **profile_20m) as dst:
+            dst.write(arr)
+        files[band] = path
+
+    return files
 
 
-def test_qv_fractionalcover_sentinel2(tmp_path, capsys):
-    """
-    Test the console script "compute_fractionalcover.py"
-    """
-    pytest.importorskip("rsc")
-    inimage = data.sentinel2_refimage()[0]
-    outimage = "test.img"
-    runner = CliRunner()
-    with runner.isolated_filesystem():
-        args = ['-i', inimage, '-o', outimage, '-vv', '--allow-missing-metadata']
-        result = runner.invoke(qvs2, args)
-        assert result.exit_code == 0
-        # specify a model by file
-        example_model = Path(pkg_resources.resource_filename('fractionalcover3', 'pkgdata/fcModel_32x32x32.tflite'))
-        args = ['-i', inimage, "--fc_model", str(example_model), '--allow-missing-metadata', '-vv']
-        result = runner.invoke(qvs2, args)
-        assert result.exit_code == 0
-
-        # specify a model by number
-        args = ['-i', inimage, "--fc_model", "2", '--allow-missing-metadata', '-vv']
-        result = runner.invoke(qvs2, args)
-        assert result.exit_code == 0
-
-
+def test_fractionalcover_s2ard(tmp_path, s2_band_files):
+    outfile = tmp_path / "output_s2.tif"
+    result = runner.invoke(
+        s2ard_app,
+        [
+            str(s2_band_files["B03"]),
+            str(s2_band_files["B04"]),
+            str(s2_band_files["B08"]),
+            str(s2_band_files["B11"]),
+            str(s2_band_files["B12"]),
+            str(outfile),
+            "--satellite",
+            "B",
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert outfile.exists()
