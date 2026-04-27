@@ -15,16 +15,16 @@ from rasterio.profiles import DefaultGTiffProfile
 from rasterio.io import MemoryFile
 from rio_cogeo.cogeo import cog_translate
 from rio_cogeo.profiles import cog_profiles
-from fractionalcover3 import __version__, unmixcover
+from fractionalcover3 import unmixcover
 from fractionalcover3.data import get_model
 
 try:
     from eo_history import history
+
     has_history = True
 except ModuleNotFoundError:
     has_history = False
 
-import re
 
 app = typer.Typer()
 
@@ -70,11 +70,9 @@ def fudgeOLItoETM_sfcRef(refimage, nullVal):
 
     outImage = np.array(outRef)
 
-    nullMask = (refimage == nullVal)
+    nullMask = refimage == nullVal
     outImage[nullMask] = nullVal
     return outImage
-
-
 
 
 def prepare_metadata(
@@ -90,18 +88,20 @@ def prepare_metadata(
         name, parent_list, optional_dict, script, argv, strict=strict
     )
     objectString = str(obj.toString())
-    objectString = bytes(objectString, "utf-8")
-    compressedString = base64.b64encode(zlib.compress(objectString, 9))
+    # Convert to bytes if it's a string
+    if isinstance(objectString, str):
+        objectBytes = objectString.encode("utf-8")
+    else:
+        objectBytes = objectString  # Already bytes
+    compressedString = base64.b64encode(zlib.compress(objectBytes, 9))
     return compressedString
 
 
 def dp0_metadata(parents: list[str], output_path: str) -> bytes:
     """Create metadata for fractional cover output."""
     opt = {}
-    opt[
-        "DESCRIPTION"
-    ] = """
-        Fractional vegetation cover v3.0 for JRSRP Surface reflectance landsat (dbg). 
+    opt["DESCRIPTION"] = """
+        Fractional vegetation cover v3.0 for JRSRP Surface reflectance landsat (dbg).
         Landsat is harmonised to Landsat 7.
 
 	    Output is a 3 band image, with bands bare, green and Non-Green. Each
@@ -110,7 +110,6 @@ def dp0_metadata(parents: list[str], output_path: str) -> bytes:
     """
     compressedString = prepare_metadata(output_path, parents, opt)
     return compressedString
-
 
 
 @app.command()
@@ -131,7 +130,7 @@ def unmix_sentinel(
             # use a custom model
             fc_model_path = fc_model
             try:
-                fc_tfmodel = tf.keras.models.load_model(fc_model_path,compile=False)
+                fc_tfmodel = tf.keras.models.load_model(fc_model_path, compile=False)
                 typer.echo(f"using model from file {fc_model_path}")
             except ValueError:
                 typer.echo(
@@ -150,7 +149,6 @@ def unmix_sentinel(
         )
 
     with rasterio.open(inimage) as src:
-
         ref_data = src.read()
         # if it is 7 band then it's landsat 8 or 9
         # our use case is only for stage dbg
@@ -163,20 +161,20 @@ def unmix_sentinel(
 
         null_val_units = 100
         if ref_data.shape[0] == 7:
-            ref_data = ref_data[1:,:,:]
+            ref_data = ref_data[1:, :, :]
         # convert to reflectance
-        
-        ref = (0.0001 * ref_data).astype('float32')
-        ref[ref_data==nodata] = null_val_units
+
+        ref = (0.0001 * ref_data).astype("float32")
+        ref[ref_data == nodata] = null_val_units
         ref = fudgeOLItoETM_sfcRef(ref, null_val_units)
 
         out_shape = ref.shape[1:]
         del ref_data
 
         outUnmixNullVal = -10
-        tffractions = unmixcover.unmix_fractional_cover(ref, fc_tfmodel, 
-                           null_val_units, outUnmixNullVal)      
-
+        tffractions = unmixcover.unmix_fractional_cover(
+            ref, fc_tfmodel, null_val_units, outUnmixNullVal
+        )
 
         fcLayers = np.clip(tffractions, 0, 2)
         fcLayerSum = fcLayers.sum(axis=0) + np.finfo("float32").eps
@@ -193,58 +191,55 @@ def unmix_sentinel(
 
         dest_profile = DefaultGTiffProfile.defaults
 
-        dest_profile.update(count=3, 
-                            dtype="uint8", 
-                            nodata=out_nodata,
-                            tiled=True,
-                            blockxsize=512,
-                            blockysize=512,
-                            compress='zstd',
-                            predictor=2,
-                            zstd_level=9,
-                            crs=src.profile['crs'],
-                            width=src.profile['width'],
-                            height=src.profile['height'],
-                            transform=src.profile['transform'],
-                        )
-
+        dest_profile.update(
+            count=3,
+            dtype="uint8",
+            nodata=out_nodata,
+            tiled=True,
+            blockxsize=512,
+            blockysize=512,
+            compress="zstd",
+            predictor=2,
+            zstd_level=9,
+            crs=src.profile["crs"],
+            width=src.profile["width"],
+            height=src.profile["height"],
+            transform=src.profile["transform"],
+        )
 
         with MemoryFile() as memfile:
             # Use your existing dest_profile for the initial write
             with memfile.open(**dest_profile) as dst:
                 dst.write(out_fractions)
-                
+
                 # Apply your metadata and tags
                 if has_history:
                     dst.update_tags(1, SLATS_Metadata2_zipped=histobj)
-                
+
                 for b in range(1, dst.count + 1):
                     dst.update_tags(b, PIXEL_SCALING=SCALE_STRING)
-                
+
                 dst.scales = [out_scale] * 3
                 dst.offsets = [out_offset] * 3
-                dst.set_band_description(1, 'bare')
-                dst.set_band_description(2, 'photosynthetic')
-                dst.set_band_description(3, 'non-photosynthetic')
+                dst.set_band_description(1, "bare")
+                dst.set_band_description(2, "photosynthetic")
+                dst.set_band_description(3, "non-photosynthetic")
 
-            with memfile.open(mode='r') as src_for_cog:
+            with memfile.open(mode="r") as src_for_cog:
                 cog_config = cog_profiles.get("zstd")
                 cog_config.update(dict(predictor=2, blockxsize=512, blockysize=512))
-                
+
                 cog_translate(
-                    src_for_cog,              
-                    outfile,          
-                    cog_config,       
+                    src_for_cog,
+                    outfile,
+                    cog_config,
                     in_memory=True,
-                    nodata=out_nodata,       
-                    overview_resampling="average", 
-                    forward_band_tags=True,  
-                    quiet=True
+                    nodata=out_nodata,
+                    overview_resampling="average",
+                    forward_band_tags=True,
+                    quiet=True,
                 )
 
 
-
-
 if __name__ == "__main__":
-
     app()

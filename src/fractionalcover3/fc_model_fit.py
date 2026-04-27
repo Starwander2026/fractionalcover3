@@ -1,11 +1,13 @@
-import pathlib
+"""
+This file is not meant to be used in this package, it is here for historical
+reasons.
+
+"""
 import pandas as pd
 import tensorflow as tf
-import numpy as np
 
 from tensorflow import keras
 from tensorflow.keras import layers, regularizers
-from tensorflow.keras.utils import plot_model
 from tensorflow.keras.constraints import max_norm
 
 
@@ -55,7 +57,7 @@ def build_model():
   #optimizer = tf.keras.optimizers.RMSprop(0.001)
   optimizer = tf.keras.optimizers.Adam(learning_rate=0.001)
   #optimizer = tf.keras.optimizers.SGD(learning_rate=0.01, momentum=0.9, nesterov=True)
-    
+
 
   model.compile(loss='mean_squared_error',
                 optimizer=optimizer,

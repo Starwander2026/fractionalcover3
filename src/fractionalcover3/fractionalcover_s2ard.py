@@ -5,6 +5,7 @@ Memory-optimized version using block-based windowed processing.
 Processes images using native block structure to reduce memory footprint and optimize I/O.
 Handles mixed resolution bands (10m and 20m) by resampling to match window dimensions.
 """
+
 import base64
 
 import zlib
@@ -19,15 +20,23 @@ import typer
 from rasterio.enums import Resampling
 from rasterio.io import MemoryFile
 from rasterio.windows import Window
-from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, TaskProgressColumn, TimeRemainingColumn
+from rich.progress import (
+    Progress,
+    SpinnerColumn,
+    TextColumn,
+    BarColumn,
+    TaskProgressColumn,
+    TimeRemainingColumn,
+)
 from rio_cogeo.cogeo import cog_translate
 from rio_cogeo.profiles import cog_profiles
 
-from fractionalcover3 import __version__, unmixcover
+from fractionalcover3 import unmixcover
 from fractionalcover3.data import get_model
 
 try:
     from eo_history import history
+
     has_history = True
 except ModuleNotFoundError:
     has_history = False
@@ -112,11 +121,11 @@ def get_satellite(fname: str) -> Satellite:
 def transform_window_for_resolution(window: Window, scale_factor: float) -> Window:
     """
     Transform a window from one resolution to another.
-    
+
     Args:
         window: Window in the reference (higher) resolution
         scale_factor: Ratio of resolutions (e.g., 0.5 for 20m->10m)
-        
+
     Returns:
         Window in the target resolution coordinate space
     """
@@ -124,7 +133,7 @@ def transform_window_for_resolution(window: Window, scale_factor: float) -> Wind
         col_off=int(window.col_off * scale_factor),
         row_off=int(window.row_off * scale_factor),
         width=int(window.width * scale_factor),
-        height=int(window.height * scale_factor)
+        height=int(window.height * scale_factor),
     )
 
 
@@ -139,10 +148,10 @@ def read_and_harmonise_band(
     is_20m_band: bool = False,
 ) -> np.ndarray:
     """Read, resample, scale, and harmonise a single band for a specific window.
-    
+
     Handles different resolution bands (10m vs 20m) by transforming window coordinates
     and resampling to out_shape.
-    
+
     Args:
         src: Source rasterio dataset
         band_name: Band identifier
@@ -158,9 +167,11 @@ def read_and_harmonise_band(
         read_window = transform_window_for_resolution(window, 0.5)
     else:
         read_window = window
-    
+
     # Read with window in appropriate coordinate space, resample to out_shape
-    data = src.read(1, window=read_window, out_shape=out_shape, resampling=Resampling.cubic)
+    data = src.read(
+        1, window=read_window, out_shape=out_shape, resampling=Resampling.cubic
+    )
     ref = src.scales[0] * data + src.offsets[0]
     harmonised = harmonisation.harmonise(ref, satellite, band_name)
     # make sure we don't harmonise nodata values
@@ -181,47 +192,82 @@ def process_window(
 ) -> np.ndarray:
     """
     Process a single window through the entire pipeline.
-    
+
     Returns:
         3-band uint8 array with fractional cover for this window
     """
     # Use window dimensions as the output shape (this is the 10m resolution)
     win_shape = (window.height, window.width)
     ref_data = np.ones((6,) + win_shape, dtype="float32")
-    
+
     # Read and harmonise all bands for this window
     # B03, B04, B08 are 10m - read directly with window coordinates
     ref_data[1] = read_and_harmonise_band(
-        sources["b03"], "B03", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=False
+        sources["b03"],
+        "B03",
+        satellite,
+        harmonisation,
+        window,
+        win_shape,
+        null_val_units,
+        is_20m_band=False,
     )
     ref_data[2] = read_and_harmonise_band(
-        sources["b04"], "B04", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=False
+        sources["b04"],
+        "B04",
+        satellite,
+        harmonisation,
+        window,
+        win_shape,
+        null_val_units,
+        is_20m_band=False,
     )
     ref_data[3] = read_and_harmonise_band(
-        sources["b08"], "B08", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=False
+        sources["b08"],
+        "B08",
+        satellite,
+        harmonisation,
+        window,
+        win_shape,
+        null_val_units,
+        is_20m_band=False,
     )
     # B11, B12 are 20m - transform window to 20m coordinates before reading
     ref_data[4] = read_and_harmonise_band(
-        sources["b11"], "B11", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=True
+        sources["b11"],
+        "B11",
+        satellite,
+        harmonisation,
+        window,
+        win_shape,
+        null_val_units,
+        is_20m_band=True,
     )
     ref_data[5] = read_and_harmonise_band(
-        sources["b12"], "B12", satellite, harmonisation, window, win_shape, null_val_units, is_20m_band=True
+        sources["b12"],
+        "B12",
+        satellite,
+        harmonisation,
+        window,
+        win_shape,
+        null_val_units,
+        is_20m_band=True,
     )
-    
+
     # Run unmixing on this window
     tffractions = unmixcover.unmix_fractional_cover(
         ref_data, fc_tfmodel, null_val_units, outUnmixNullVal
     )
-    
+
     # Normalize fractions
     fcLayers = np.clip(tffractions, 0, 2)
     fcLayerSum = fcLayers.sum(axis=0) + np.finfo("float32").eps
     fractions = fcLayers / fcLayerSum
-    
+
     # Identify bad pixels
     badinputvalues = np.any(ref_data == null_val_units, axis=0)
     badoutputvalues = np.any(tffractions == outUnmixNullVal, axis=0)
-    
+
     # Convert to output format
     out_fractions = np.zeros((3,) + win_shape, dtype="uint8")
     for i in range(3):
@@ -230,7 +276,7 @@ def process_window(
             out_nodata,
             fractions[i] / out_scale,
         )
-    
+
     # Clean up to free memory immediately
     del ref_data, tffractions, fcLayers, fractions
     return out_fractions
@@ -249,17 +295,19 @@ def prepare_metadata(
         name, parent_list, optional_dict, script, argv, strict=strict
     )
     objectString = str(obj.toString())
-    objectString = bytes(objectString, "utf-8")
-    compressedString = base64.b64encode(zlib.compress(objectString, 9))
+    # Convert to bytes if it's a string
+    if isinstance(objectString, str):
+        objectBytes = objectString.encode("utf-8")
+    else:
+        objectBytes = objectString  # Already bytes
+    compressedString = base64.b64encode(zlib.compress(objectBytes, 9))
     return compressedString
 
 
 def bj0_metadata(parents: list[str], output_path: str) -> bytes:
     """Create metadata for fractional cover output."""
     opt = {}
-    opt[
-        "DESCRIPTION"
-    ] = """
+    opt["DESCRIPTION"] = """
         Fractional vegetation cover v3.0 for Sentinel-2. This implementation is
         just the existing Landsat model applied directly to the corresponding
         bands of Sentinel-2, after fudging them to look like Landsat using
@@ -290,7 +338,7 @@ def unmix_sentinel(
     ),
 ) -> None:
     """Generate fractional cover image from Sentinel-2 surface reflectance using block-based windowed processing."""
-    
+
     # Load model
     if not fc_model:
         fc_tfmodel = get_model()
@@ -304,6 +352,7 @@ def unmix_sentinel(
             fc_model_path = fc_model
             try:
                 import tensorflow as tf
+
                 fc_tfmodel = tf.keras.models.load_model(fc_model_path, compile=False)
                 typer.echo(f"using model from file {fc_model_path}")
             except Exception:
@@ -313,7 +362,7 @@ def unmix_sentinel(
                 raise typer.Exit(1)
 
     harmonisation = Sentinel2Landsat7Harmonisation.from_default()
-    
+
     # Determine satellite
     if satellite is None:
         try:
@@ -350,11 +399,11 @@ def unmix_sentinel(
             "b11": stack.enter_context(rasterio.open(band11)),
             "b12": stack.enter_context(rasterio.open(band12)),
         }
-        
+
         # Use the 10m band (B03) as reference for output dimensions
         src_b03 = sources["b03"]
         height, width = src_b03.height, src_b03.width
-        
+
         # Prepare output profile (based on 10m resolution)
         dest_profile = src_b03.profile.copy()
         dest_profile.update(
@@ -367,17 +416,21 @@ def unmix_sentinel(
             compress="zstd",
             predictor=2,
             zstd_level=9,
+            width=width,
+            height=height,
         )
-        
+
         # Process in windows and write to temporary file
         with MemoryFile() as memfile:
             with memfile.open(**dest_profile) as dst:
                 # Get block windows from the 10m reference band
                 block_windows = list(src_b03.block_windows(1))
                 total_windows = len(block_windows)
-                
-                typer.echo(f"Processing {total_windows} blocks using native block structure")
-                
+
+                typer.echo(
+                    f"Processing {total_windows} blocks using native block structure"
+                )
+
                 # Create rich progress bar
                 with Progress(
                     SpinnerColumn(),
@@ -389,7 +442,7 @@ def unmix_sentinel(
                     task = progress.add_task(
                         "[cyan]Processing blocks...", total=total_windows
                     )
-                    
+
                     for ji, window in block_windows:
                         # Process this window
                         out_fractions = process_window(
@@ -403,10 +456,10 @@ def unmix_sentinel(
                             out_scale,
                             out_nodata,
                         )
-                        
+
                         # Write window to output
                         dst.write(out_fractions, window=window)
-                        
+
                         # Update progress
                         progress.update(task, advance=1)
 
@@ -439,7 +492,7 @@ def unmix_sentinel(
                     forward_band_tags=True,
                     quiet=True,
                 )
-    
+
     typer.echo(f"✓ Completed: {outfile}")
 
 
