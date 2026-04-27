@@ -51,6 +51,9 @@ dev = [
     "pre-commit>=4.6.0",
     "ruff>=0.15.12",
 ]
+test = [
+    "pytest>=9.0.2",
+]
 
 [tool.uv.sources]
 eo-history = { index = "jrsrp" }

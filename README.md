@@ -1,7 +1,12 @@
 # Fractionalcover version 3
 
-![License](https://img.shields.io/badge/license-MIT-green)
+https://gitlab.com/jrsrp/themes/cover/fractionalcover3
 
+![Pipeline Status](https://gitlab.com/jrsrp/cover/fractionalcover3/badges/main/pipeline.svg)
+![Security](https://gitlab.com/jrsrp/cover/fractionalcover3/badges/main/pipeline.svg?job=secret_gatekeeper&key_text=secrets)
+![Python](https://img.shields.io/badge/python-3.12-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+[![Latest Release](https://img.shields.io/gitlab/v/tag/jrsrp/cover/fractionalcover3?label=version&color=blue)](https://gitlab.com/jrsrp/cover/fractionalcover3/-/tags)
 
 Vegetation fractional cover package.
 
