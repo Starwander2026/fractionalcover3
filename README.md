@@ -1,5 +1,8 @@
 # Fractionalcover version 3
 
+![License](https://img.shields.io/badge/license-MIT-green)
+
+
 Vegetation fractional cover package.
 
 
@@ -9,15 +12,15 @@ Vegetation fractional cover represents the exposed proportion of green, non-gree
 Landsat-scale ground cover information is important for soil erosion and nutrient flux estimates into the stream
 network, as well as assessing the impact of human activities.
 
-The fractional cover v3.0 model is a Multi Layer Perceptron (neural network) model architecture that uses surface 
-reflectance to estimate the three cover fractions of bare ground, photosynthetic vegetation (PV) and non-photosynthetic 
-vegetation (NPV). The MLP model was trained with Tensorflow using Landsat TM, ETM+ and OLI surface reflectance and 
-a collection of 4000 field observations of overstorey and ground cover. The field observations covered a wide 
-variety of vegetation, soil and climate types across Australia, collected between 1997 and 2018 following the 
+The fractional cover v3.0 model is a Multi Layer Perceptron (neural network) model architecture that uses surface
+reflectance to estimate the three cover fractions of bare ground, photosynthetic vegetation (PV) and non-photosynthetic
+vegetation (NPV). The MLP model was trained with Tensorflow using Landsat TM, ETM+ and OLI surface reflectance and
+a collection of 4000 field observations of overstorey and ground cover. The field observations covered a wide
+variety of vegetation, soil and climate types across Australia, collected between 1997 and 2018 following the
 procedure outlined in:
 
-Muir, J., Schmidt, M., Tindall, D., Trevithick, R., Scarth, P. and Stewart, J.B., 2011. _Field measurement of 
-fractional ground cover: a technical handbook supporting ground cover monitoring for Australia_. 
+Muir, J., Schmidt, M., Tindall, D., Trevithick, R., Scarth, P. and Stewart, J.B., 2011. _Field measurement of
+fractional ground cover: a technical handbook supporting ground cover monitoring for Australia_.
 Australian Bureau of Agricultural and Resource Economics and Sciences (ABARES): Canberra, Australia.
 
 
@@ -56,7 +59,7 @@ uv add fractionalcover3[rsc, cuda]
 ```
 
 The package comes with two scripts to produce fractional cover images on RSC standard
-landsat surface reflectance and Sentinel2 Surface Reflectance. 
+landsat surface reflectance and Sentinel2 Surface Reflectance.
 
 
 
@@ -69,7 +72,7 @@ produces a 3d array of fractional cover. The output has 3 bands, one for
 each bare, green and non-green components.
 
 The unmixing uses a tensorflow model. This is supplied as a
-[`keras`](https://keras.io/guides/serialization_and_saving/) object. 
+[`keras`](https://keras.io/guides/serialization_and_saving/) object.
 There are four models provided with the package,
 each at varying levels of complexity. These can be selected by number, with 1
 the simplest and 4 the most complex.
@@ -106,21 +109,21 @@ total 0.99865335
 
 The same model is used for the Sentinel 2 data, with Sentinel 2 harmonised to
 match Landsat 7 ETM+. This uses bands blue, green, red, nir, swir16 and swir22,
-and a set of calibration co-efficients, one for each of the current sentinel 2 
+and a set of calibration co-efficients, one for each of the current sentinel 2
 satellites (A, B and C). These calibration coeffcients were based on a sample
-of points coincident with Landsat. Data was extracted from JRSRP Landsat 
-and harmonised to Landsat 7 ETM+, and from the corresponding 
+of points coincident with Landsat. Data was extracted from JRSRP Landsat
+and harmonised to Landsat 7 ETM+, and from the corresponding
 [JRSRP Sentinel 2 ARD](https://gitlab.com/jrsrp/sys/sentinel2/s2ard).
 
 The fractional cover can now be produced using `fractionalcover_s2ard.py`;
 
 ```sh
- Usage: fractionalcover_s2ard.py [OPTIONS] BAND03 BAND04 BAND08 BAND11 BAND12                   
-                                 OUTFILE                                                        
-                                                                                                
- Generate fractional cover image from Sentinel-2 surface reflectance using block-based windowed 
- processing.                                                                                    
-                                                                                                
+ Usage: fractionalcover_s2ard.py [OPTIONS] BAND03 BAND04 BAND08 BAND11 BAND12
+                                 OUTFILE
+
+ Generate fractional cover image from Sentinel-2 surface reflectance using block-based windowed
+ processing.
+
 ╭─ Arguments ──────────────────────────────────────────────────────────────────────────────────╮
 │ *    band03       PATH  [required]                                                           │
 │ *    band04       PATH  [required]                                                           │
@@ -171,5 +174,3 @@ You can cite this package using the DOI:
   doi={10.5281/zenodo.7008343}
 }
 ```
-
-
