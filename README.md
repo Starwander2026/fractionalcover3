@@ -40,8 +40,10 @@ created will include some processing information in their metadata. You need als
 of which is dependent on your gdal system libraries. The easiest way to install this would be:
 
 ```sh
-uv add gdal==$(gdal-config --version)
-uv add fractionalcover3[rsc]
+export UV_INDEX_JRSRP_USERNAME=<username>
+export UV_INDEX_JRSRP_PASSWORD=<password>
+uv add fractionalcover3[rsc] \
+  --index jrsrp=https://gitlab.com/api/v4/projects/64206106/packages/pypi/simple
 ```
 
 You might also wish to use gpu, although doing so with this model is unlikely to be of much benefit. To do so, you'll
@@ -54,8 +56,9 @@ uv add fractionalcover3[cuda]
 These could be combined, ie
 
 ```sh
-uv add gdal==$(gdal-config --version)
-uv add fractionalcover3[rsc, cuda]
+uv add fractionalcover3[rsc, cuda] \
+  --index jrsrp=https://gitlab.com/api/v4/projects/64206106/packages/pypi/simple
+
 ```
 
 The package comes with two scripts to produce fractional cover images on RSC standard
