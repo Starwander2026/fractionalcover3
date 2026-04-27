@@ -1,8 +1,9 @@
 include:
-  project: '$CI_PROJECT_ROOT_NAMESPACE/sys/runner_tools'
-  file:
-    - 'jrsrp_vars.yml'
-    - 'python.yml'
+  - template: Security/Secret-Detection.gitlab-ci.yml
+  - project: '$CI_PROJECT_ROOT_NAMESPACE/sys/runner_tools'
+    file:
+      - 'jrsrp_vars.yml'
+      - 'python.yml'
 
 workflow:
   rules:
