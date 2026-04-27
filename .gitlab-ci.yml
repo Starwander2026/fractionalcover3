@@ -1,8 +1,9 @@
 include:
-  project: '$CI_PROJECT_ROOT_NAMESPACE/sys/runner_tools'
-  file:
-    - 'jrsrp_vars.yml'
-    - 'python.yml'
+  - template: Security/Secret-Detection.gitlab-ci.yml
+  - project: '$CI_PROJECT_ROOT_NAMESPACE/sys/runner_tools'
+    file:
+      - 'jrsrp_vars.yml'
+      - 'python.yml'
 
 workflow:
   rules:
@@ -12,101 +13,159 @@ workflow:
     - if: $CI_COMMIT_BRANCH
     - if: $CI_COMMIT_TAG
 
+variables:
+  UV_VERSION: "0.8"
+  PYTHON_VERSION: "3.12"
+  BASE_LAYER: bookworm-slim
+  # GitLab CI creates a separate mountpoint for the build directory,
+  # so we need to copy instead of using hard links.
+  UV_LINK_MODE: copy
+  GIT_DEPTH: "0"
+
+
 stages:
+  - secret-detection
+  - security
+  - lint
   - test
+  - build
   - build_doc
   - release
 
-.pkginstall: &pkginstall
-  - apt update -y 
-  - apt install -y "g++" git python3-dev libpq-dev
-  - curl -LsSf https://astral.sh/uv/install.sh -o install.sh
-  - sh install.sh
-  - source $HOME/.local/bin/env
-  - PYTHON_VERSION="${!PY_VERSION}" # indirect variable reference 
-  - uv venv -p $PYTHON_VERSION /opt/venv
-  - source /opt/venv/bin/activate
-  - uv pip install numpy setuptools wheel pytest pytest-cov pytest-env
-  - uv pip install gdal[numpy]==$(gdal-config --version) --no-build-isolation-package=gdal
-  - uv pip install .[rsc] --pre rsc
-  - uv build
-  - |
-    cat <<EOF > pytest.ini
-    [pytest]
-    env =
-        RSS_ENV_STATE=external
-    EOF
+
+default:
+  before_script:
+    - apt-get update -y
+    - apt-get install -y git
+
+
+secret_detection:
+  stage: secret-detection
+  extends: .secret-analyzer
+  before_script: []
+  rules:
+    - if: $SECRET_DETECTION_DISABLED == 'true' || $SECRET_DETECTION_DISABLED == '1'
+      when: never
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+    - if: $CI_COMMIT_TAG
+
+secret_gatekeeper:
+  stage: security
+  image: python:3.12-slim
+  needs: ["secret_detection"] # Wait for the report
+  script:
+    - |
+      echo "Inspecting secret detection report..."
+      # This avoids needing to install 'jq' in the runner
+      python3 -c "
+      import json, sys
+      with open('gl-secret-detection-report.json') as f:
+          data = json.load(f)
+          vulnerabilities = data.get('vulnerabilities', [])
+          count = len(vulnerabilities)
+          if count > 0:
+              print(f'CRITICAL: {count} secrets detected in code history!')
+              for v in vulnerabilities:
+                  print(f'- {v.get(\"name\")}: {v.get(\"location\", {}).get(\"file\")}')
+              sys.exit(1)
+          print('No secrets found. Gatekeeper passed.')
+      "
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH
+
+
+
+# This job checks code formatting and "lints" for logic errors
+ruff_linting:
+  stage: lint
+  image: ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+  needs: []
+  before_script: []
+  script:
+    - uvx ruff check .         # Runs the linter (logic/rules)
+    - uvx ruff format --check . # Ensures the code is formatted correctly
+  allow_failure: false     # Set to true if you don't want to block the pipeline
+
+dco_mr_check:
+  stage: lint
+  image: alpine:latest
+  needs: []
+  before_script: []
+  script:
+    - |
+      echo "Checking MR description for valid DCO Sign-off..."
+
+      # 1. Capture the line
+      SIG_LINE=$(echo "$CI_MERGE_REQUEST_DESCRIPTION" | grep "Signed-off-by:")
+
+      # 2. Validation Logic
+      if [ -z "$SIG_LINE" ]; then
+        echo "ERROR: No 'Signed-off-by:' line found."
+        exit 1
+      # This looks for the literal word "Name" or the placeholder email regardless of formatting
+      elif echo "$SIG_LINE" | grep -qE "Name|<email@address.com>"; then
+        echo "ERROR: DCO placeholder detected!"
+        echo "You must replace 'Name <email@address.com>' with your actual details."
+        echo "Detected line: $SIG_LINE"
+        exit 1
+      else
+        echo "DCO validated: $SIG_LINE"
+      fi
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
 
 
 test:
   stage: test
-  image: ghcr.io/osgeo/gdal:ubuntu-small-3.8.5
+  image: registry.gitlab.com:443/jrsrp_artifacts/production/base_ubuntu:latest-gdallatest
   id_tokens:
     VAULT_ID_TOKEN:
       aud: ${VAULT_SERVER_URL}
-  parallel:
-    matrix:
-      - PY_VERSION:
-        - "PYTHON_VERSION_LEGACY"
-        - "PYTHON_VERSION_CURRENT"
-        - "PYTHON_VERSION_EDGE"
+  needs: [ruff_linting]
+  script:
+    - !reference [.get_extra_uv_index_jrsrp_using_curl, script]
+    - echo "adding the private repo"
+    - uv sync --extra rss --group test
+    - uv run pytest
+
+
+build:
+  stage: build
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  id_tokens:
+    VAULT_ID_TOKEN:
+      aud: ${VAULT_SERVER_URL}
   script:
     - !reference [.get_extra_index_using_curl, script]
-    - *pkginstall
-    - pytest --cov=/project --junitxml=report.xml --cov-report term-missing --cov-report html:cov_html
-    - ls dist
-  rules:
-    - if: '$PY_VERSION == "PYTHON_VERSION_EDGE"'
-      when: on_success
-      allow_failure: true
-    - if: '$PY_VERSION'
-      when: on_success
-      allow_failure: false
+    - uv build
   artifacts:
-    untracked: false
-    expire_in: 30 days
     paths:
-      - cov_html
-      - dist/fractionalcover3*whl
-      - dist/fractionalcover3*.tar.gz
-    reports:
-      junit: report.xml
-
+      - dist/
 
 pages:
   stage: build_doc
-  image: ghcr.io/osgeo/gdal:ubuntu-small-3.8.5
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
   id_tokens:
     VAULT_ID_TOKEN:
       aud: ${VAULT_SERVER_URL}
   script:
     - !reference [.get_extra_index_using_curl, script]
-    - export PY_VERSION=$PYTHON_VERSION_CURRENT
-    - *pkginstall
-    - uv pip install -r doc-requirements.txt
-    - export RSCUTILS_ENV_STATE=external
-    - sphinx-build docs build/sphinx || true
-    - mkdir -p public
-    - cp -r build/sphinx/* public/
+    - uv run mkdocs build --no-strict --verbose
   artifacts:
     paths:
     - public
-  only:
-    - main
+
 
 publish:
   stage: release
-  dependencies: [test]
-  image: "python:3.12"
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  dependencies: [build]
+  id_tokens:
+    PYPI_ID_TOKEN:
+      aud: pypi
+  before_script: []
   rules: [if: $CI_COMMIT_TAG]
   script:
-    - apt-get update && apt-get install -y --no-install-recommends curl ca-certificates
-    - curl -LsSf https://astral.sh/uv/install.sh --output install.sh
-    - sh install.sh
-    - source $HOME/.local/bin/env
-    - uv publish dist/frac*
-    - echo "done"
-
-
-
-
+    - uv publish --trusted-publishing always dist/*

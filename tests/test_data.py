@@ -6,9 +6,8 @@ def test_default_model():
     """
     Does the model exist?
     """
-    modelfile = data.get_model()
-    # how to test this?
-    #assert Path(modelfile).exists()
+    data.get_model()
+
 
 def test_image():
     """

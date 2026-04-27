@@ -1,9 +1,72 @@
-[build-system]
-# AVOID CHANGING REQUIRES: IT WILL BE UPDATED BY PYSCAFFOLD!
-requires = ["setuptools>=46.1.0", "setuptools_scm[toml]>=5"]
-build-backend = "setuptools.build_meta"
+[project]
+name = "fractionalcover3"
+dynamic = ["version"]
+description = "Python package to produce land cover fractions from satellite imagery."
+readme = "README.md"
+authors = [
+    { name = "Robert Denham", email = "robert.denham@uq.edu.au" },
+    { name = "Fiona Watson", email="fiona.watson@desti.qld.gov.au"}
+]
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=2",
+    "rasterio>=1.3.11",
+    "rio-cogeo>=5.4.2",
+    "typer>=0.12.0",
+    "tensorflow>=2.16.1",
+    "keras>=3.13.2",
+    "rich>=14.3.1",
+]
 
-[tool.setuptools_scm]
-# For smarter version schemes and other configuration options,
-# check out https://github.com/pypa/setuptools_scm
-version_scheme = "no-guess-dev"
+
+[project.scripts]
+"fractionalcover_s2ard.py" = "fractionalcover3.fractionalcover_s2ard:app"
+"fractionalcover_lsat.py" = "fractionalcover3.fractionalcover_lsat:app"
+
+[build-system]
+requires = ["hatchling", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+source = "vcs"
+
+[tool.hatch.build.hooks.vcs]
+version-file = "src/fractionalcover3/_version.py"
+
+
+
+[project.optional-dependencies]
+rss = [
+    "eo-history[rasterio]>=0.2.5"
+]
+cuda = [
+    "tensorflow[and-cuda]>=2.16.1",
+]
+
+
+[dependency-groups]
+dev = [
+    "detect-secrets>=1.5.0",
+    "ipython>=8.12.3",
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.7.6",
+    "mkdocstrings[python]>=1.0.4",
+    "pre-commit>=4.6.0",
+    "ruff>=0.15.12",
+]
+test = [
+    "pytest>=9.0.2",
+]
+
+[tool.ruff]
+exclude = ["src/fractionalcover3/fc_model_fit.py"]
+
+[tool.uv.sources]
+eo-history = { index = "jrsrp" }
+rsc = { index = "jrsrp" }
+rios = { index = "jrsrp" }
+
+[[tool.uv.index]]
+name = "jrsrp"
+url = "https://gitlab.com/api/v4/projects/64206106/packages/pypi/simple"
+explicit = true

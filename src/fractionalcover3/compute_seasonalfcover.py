@@ -4,7 +4,7 @@ Compute seasonal fractional cover from seasonal surface reflectance.
 
 For landsat, we can save a lot of processing and disk space if we
 make our seasonal fractional cover product from seasonal surface
-reflectance. That is, instead of making single date fractional 
+reflectance. That is, instead of making single date fractional
 cover images, then taking the medoid of that, we take a pre-prepared
 seasonal surface reflectance product, and just calculate the fractional
 cover from that.
@@ -13,7 +13,7 @@ One issue is that the seasonal surface reflectance won't have the
 water masks applied. So we apply these, but use the code file to work
 out which mask needs to be applied to which pixel.
 
-Another issue is that in the landsat 8 era, the seasonal surface 
+Another issue is that in the landsat 8 era, the seasonal surface
 reflectance is a composite of only landsat 8 (that is, its not a mix
 of landsat 7 and landsat8). This means that a product from a landsat
 8 surface reflectance composite image will likely have more missing data
@@ -21,6 +21,7 @@ than if you created all the single date fractional cover images based
 on both l8 and l7, and then composited that.
 
 """
+
 import logging
 import os
 import subprocess
@@ -88,7 +89,7 @@ def seasonal_fractional_cover_surface_reflectance(
 
     if not outimage:
         # depends on the input
-        outstage = 'dpb'
+        outstage = "dpb"
         outimage = qvf.changestage(inimage, outstage)
     logger.info(f"outimage={outimage}")
 
